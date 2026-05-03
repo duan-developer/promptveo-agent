@@ -1,0 +1,290 @@
+{% extends "admin/admin_base.html" %}
+
+{% block title %}Videos{% endblock %}
+{% block page_eyebrow %}Media operations{% endblock %}
+{% block page_title %}Videos{% endblock %}
+{% block page_subtitle %}Theo dõi trạng thái video, xem thông tin provider và xử lý dữ liệu video trực tiếp trong admin dashboard mới.{% endblock %}
+{% block page_actions %}
+<div class="panel-actions">
+    <button class="btn btn-admin-secondary" onclick="loadVideos(currentPage)">
+        <i class="bi bi-arrow-repeat"></i> Tải lại
+    </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="admin-page-grid">
+    <section class="admin-toolbar">
+        <div class="panel-header" style="margin-bottom: 20px;">
+            <div class="panel-title-wrap">
+                <div class="panel-title-icon"><i class="bi bi-camera-reels-fill"></i></div>
+                <div>
+                    <div class="panel-eyebrow">Filter videos</div>
+                    <h2 class="panel-title">Bộ lọc video</h2>
+                    <p class="panel-subtitle">Lọc theo người dùng, trạng thái và ngày tạo để tìm nhanh video cần xử lý.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="toolbar-grid">
+            <div class="toolbar-col-3">
+                <label class="toolbar-label" for="userIdFilter">User ID</label>
+                <input type="number" class="form-control" id="userIdFilter" placeholder="Ví dụ: 8">
+            </div>
+            <div class="toolbar-col-3">
+                <label class="toolbar-label" for="statusFilter">Status</label>
+                <select class="form-select" id="statusFilter">
+                    <option value="">Tất cả trạng thái</option>
+                    <option value="pending">Pending</option>
+                    <option value="processing">Processing</option>
+                    <option value="completed">Completed</option>
+                    <option value="failed">Failed</option>
+                </select>
+            </div>
+            <div class="toolbar-col-2">
+                <label class="toolbar-label" for="startDateFilter">Từ ngày</label>
+                <input type="date" class="form-control" id="startDateFilter">
+            </div>
+            <div class="toolbar-col-2">
+                <label class="toolbar-label" for="endDateFilter">Đến ngày</label>
+                <input type="date" class="form-control" id="endDateFilter">
+            </div>
+            <div class="toolbar-col-2">
+                <label class="toolbar-label">&nbsp;</label>
+                <button class="btn btn-admin w-100" onclick="loadVideos(1)">
+                    <i class="bi bi-search"></i> Tìm kiếm
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <section class="admin-table-shell">
+        <div class="admin-table-header">
+            <div>
+                <div class="panel-eyebrow">Video queue</div>
+                <h2 class="panel-title">Danh sách video</h2>
+            </div>
+            <div class="pagination-info" id="paginationInfo">Đang tải dữ liệu...</div>
+        </div>
+
+        <div class="admin-table-scroller">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>User</th>
+                        <th>Username</th>
+                        <th>Status</th>
+                        <th>Provider</th>
+                        <th>Aspect</th>
+                        <th>Duration</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="videosTableBody"></tbody>
+            </table>
+        </div>
+
+        <div class="pagination-shell">
+            <ul class="pagination" id="pagination"></ul>
+        </div>
+    </section>
+</div>
+
+<div class="modal fade" id="videoModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content bg-dark text-light">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title">Chi tiết video</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body" id="videoModalBody"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let currentPage = 1;
+    const perPage = 20;
+    const videoModal = new bootstrap.Modal(document.getElementById('videoModal'));
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadVideos();
+    });
+
+    async function loadVideos(page = 1) {
+        currentPage = page;
+        const tbody = document.getElementById('videosTableBody');
+        LoadingState.table(tbody, 9);
+
+        try {
+            const params = {
+                page: currentPage,
+                per_page: perPage
+            };
+
+            const userId = document.getElementById('userIdFilter').value;
+            const status = document.getElementById('statusFilter').value;
+            const startDate = document.getElementById('startDateFilter').value;
+            const endDate = document.getElementById('endDateFilter').value;
+
+            if (userId) params.user_id = userId;
+            if (status) params.status = status;
+            if (startDate) params.start_date = startDate;
+            if (endDate) params.end_date = endDate;
+
+            const data = await api.get('/videos', params);
+            if (!data.success) {
+                throw new Error(data.error || 'Không thể tải danh sách video');
+            }
+
+            renderVideos(data.videos || []);
+            PaginationRenderer.render(document.getElementById('pagination'), data.pagination, loadVideos);
+            PaginationRenderer.renderInfo(document.getElementById('paginationInfo'), data.pagination, 'video');
+        } catch (error) {
+            console.error('Error loading videos:', error);
+            EmptyState.table(tbody, 9, 'Không thể tải video', error.message, 'bi-exclamation-octagon');
+            toast.error(error.message || 'Không thể tải video');
+        }
+    }
+
+    function getStatusBadge(status) {
+        const map = {
+            pending: '<span class="status-badge status-pending"><i class="bi bi-hourglass-split"></i> Pending</span>',
+            processing: '<span class="status-badge status-processing"><i class="bi bi-gear-wide-connected"></i> Processing</span>',
+            completed: '<span class="status-badge status-completed"><i class="bi bi-check-circle-fill"></i> Completed</span>',
+            failed: '<span class="status-badge status-failed"><i class="bi bi-x-circle-fill"></i> Failed</span>'
+        };
+        return map[status] || `<span class="status-badge status-video">${status || 'Unknown'}</span>`;
+    }
+
+    function renderVideos(videos) {
+        const tbody = document.getElementById('videosTableBody');
+
+        if (!videos.length) {
+            EmptyState.table(tbody, 9, 'Không có video phù hợp', 'Thử thay đổi bộ lọc trạng thái hoặc thời gian.', 'bi-film');
+            return;
+        }
+
+        tbody.innerHTML = videos.map((video) => `
+            <tr>
+                <td><span class="code-pill">#${video.id}</span></td>
+                <td><span class="code-pill">#${video.user_id}</span></td>
+                <td>
+                    <div class="identity-cell">
+                        <span class="identity-avatar">${(video.user?.username || 'V').charAt(0).toUpperCase()}</span>
+                        <div>
+                            <div class="identity-title">${video.user ? video.user.username : 'N/A'}</div>
+                            <div class="identity-meta">${video.model_name || 'Unknown model'}</div>
+                        </div>
+                    </div>
+                </td>
+                <td>${getStatusBadge(video.status)}</td>
+                <td class="inline-muted">${video.provider || 'N/A'}</td>
+                <td class="inline-muted">${video.aspect_ratio || '16:9'}</td>
+                <td class="inline-muted">${video.duration || '6s'}</td>
+                <td class="inline-muted">${video.created_at ? video.created_at.substring(0, 10) : 'N/A'}</td>
+                <td>
+                    <div class="table-actions">
+                        <button class="btn btn-sm btn-info" onclick='viewVideo(${JSON.stringify(video).replace(/'/g, "&#39;")})'>
+                            <i class="bi bi-eye"></i> Xem
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="deleteVideo(${video.id}, '${(video.user?.username || 'Unknown').replace(/'/g, "\\'")}')">
+                            <i class="bi bi-trash"></i> Xóa
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    function viewVideo(video) {
+        const modalBody = document.getElementById('videoModalBody');
+
+        modalBody.innerHTML = `
+            <div class="surface-grid">
+                <div class="admin-panel">
+                    <div class="panel-eyebrow">Video details</div>
+                    <h3 class="panel-title" style="margin-bottom:16px;">Video #${video.id}</h3>
+                    <div class="admin-page-grid" style="gap:12px;">
+                        <div><strong>User:</strong> ${video.user ? video.user.username : 'N/A'} (ID: ${video.user_id})</div>
+                        <div><strong>Status:</strong> ${getStatusBadge(video.status)}</div>
+                        <div><strong>Provider:</strong> ${video.provider || 'N/A'}</div>
+                        <div><strong>Model:</strong> ${video.model_name || 'N/A'}</div>
+                        <div><strong>Provider Request ID:</strong> ${video.provider_request_id || 'N/A'}</div>
+                        <div><strong>Aspect Ratio:</strong> ${video.aspect_ratio || '16:9'}</div>
+                        <div><strong>Duration:</strong> ${video.duration || '6s'}</div>
+                        <div><strong>Resolution:</strong> ${video.resolution || '720p'}</div>
+                        <div><strong>Audio:</strong> ${video.generate_audio ? 'Có' : 'Không'}</div>
+                        <div><strong>Created:</strong> ${video.created_at || 'N/A'}</div>
+                        ${video.error_message ? `
+                            <div class="admin-panel" style="padding:14px;background:var(--danger-soft);border-color:transparent;">
+                                <div class="toolbar-label" style="color:var(--danger);">Error message</div>
+                                <div style="color:var(--danger);">${escapeHtml(video.error_message)}</div>
+                            </div>
+                        ` : ''}
+                    </div>
+                </div>
+                <div class="admin-panel">
+                    <div class="panel-eyebrow">Associated content</div>
+                    ${video.prompt ? `
+                        <div class="toolbar-label">Original prompt</div>
+                        <div class="form-control" style="min-height:120px;white-space:pre-wrap;">${escapeHtml(video.prompt.original_prompt || '')}</div>
+                        ${video.prompt.optimized_prompt ? `
+                            <div class="toolbar-label" style="margin-top:16px;">Optimized prompt</div>
+                            <div class="form-control" style="min-height:120px;white-space:pre-wrap;">${escapeHtml(video.prompt.optimized_prompt)}</div>
+                        ` : ''}
+                    ` : '<div class="empty-state" style="padding:24px 12px;"><div class="empty-state-description">Không có prompt liên kết.</div></div>'}
+
+                    ${video.video_url ? `
+                        <div style="margin-top:18px;">
+                            <div class="toolbar-label">Preview</div>
+                            <video controls class="w-100 rounded-4" style="max-height:360px;background:#0f172a;">
+                                <source src="${video.video_url}" type="video/mp4">
+                            </video>
+                            <div style="margin-top:12px;">
+                                <a href="${video.video_url}" target="_blank" rel="noopener noreferrer" class="btn btn-admin">
+                                    <i class="bi bi-download"></i> Mở video
+                                </a>
+                            </div>
+                        </div>
+                    ` : '<div class="empty-state" style="padding:24px 12px;"><div class="empty-state-description">Video chưa khả dụng để xem trước.</div></div>'}
+                </div>
+            </div>
+        `;
+
+        videoModal.show();
+    }
+
+    async function deleteVideo(videoId, username) {
+        confirmModal.show({
+            title: 'Xóa video',
+            message: `Bạn sắp xóa vĩnh viễn bản ghi video <strong>#${videoId}</strong> của <strong>${username}</strong>. Thao tác này chỉ xóa dữ liệu trong hệ thống hiện tại và không thể hoàn tác.`,
+            confirmText: 'Xóa video',
+            confirmClass: 'btn-outline-danger',
+            onConfirm: async () => {
+                try {
+                    const data = await api.delete(`/videos/${videoId}`);
+                    if (!data.success) {
+                        throw new Error(data.message || data.error || 'Không thể xóa video');
+                    }
+                    toast.success(`Đã xóa video #${videoId}`);
+                    loadVideos(currentPage);
+                } catch (error) {
+                    console.error('Error deleting video:', error);
+                    toast.error(error.message || 'Không thể xóa video');
+                }
+            }
+        });
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text || '';
+        return div.innerHTML;
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,114 @@
+<div class="pv-auth-card" data-auth-ui-root data-auth-mode="{{ auth_mode|default('modal') }}" data-no-i18n>
+    <div class="pv-auth-card-shell">
+        <div class="pv-auth-card-top">
+            <h1 class="pv-auth-title" id="authPanelTitle">Welcome to PromptVeo</h1>
+            {% if auth_mode != 'page' %}
+            <button type="button" class="pv-auth-close" data-auth-close aria-label="Close">
+                <i class="bi bi-x-lg"></i>
+            </button>
+            {% endif %}
+        </div>
+
+        <div id="authAlertContainer"></div>
+
+        <div class="pv-auth-form-wrap">
+            <div class="pv-auth-pane active" data-auth-pane="login">
+                <form id="loginForm" novalidate>
+                    <div class="pv-auth-field">
+                        <label for="loginUsername" class="pv-auth-label" id="authLoginUsernameLabel">Tên đăng nhập hoặc Email</label>
+                        <div class="pv-auth-input-wrap">
+                            <span class="pv-auth-input-icon"><i class="bi bi-person"></i></span>
+                            <input type="text" class="form-control pv-auth-input" id="loginUsername" required>
+                        </div>
+                    </div>
+
+                    <div class="pv-auth-field">
+                        <label for="loginPassword" class="pv-auth-label" id="authLoginPasswordLabel">Mật khẩu</label>
+                        <div class="pv-auth-input-wrap">
+                            <span class="pv-auth-input-icon"><i class="bi bi-lock"></i></span>
+                            <input type="password" class="form-control pv-auth-input pv-auth-input-password" id="loginPassword" required>
+                            <button type="button" class="pv-auth-password-toggle" data-auth-toggle="loginPassword" aria-label="Toggle password">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn pv-auth-submit" id="loginBtn">
+                        <i class="bi bi-box-arrow-in-right"></i>
+                        <span id="authLoginBtnText">Đăng nhập</span>
+                    </button>
+                </form>
+
+                <p class="pv-auth-switch-copy">
+                    <span id="authLoginSwitchLead">Chưa có tài khoản?</span>
+                    <button type="button" class="pv-auth-inline-link" data-auth-switch="signup" id="authLoginSwitchAction">Đăng ký ngay</button>
+                </p>
+            </div>
+
+            <div class="pv-auth-pane" data-auth-pane="signup" hidden>
+                <form id="signupForm" novalidate>
+                    <div class="pv-auth-field">
+                        <label for="signupUsername" class="pv-auth-label" id="authSignupUsernameLabel">Tên đăng nhập</label>
+                        <div class="pv-auth-input-wrap">
+                            <span class="pv-auth-input-icon"><i class="bi bi-person-badge"></i></span>
+                            <input type="text" class="form-control pv-auth-input" id="signupUsername" required minlength="3">
+                        </div>
+                        <small class="pv-auth-field-help" id="authSignupUsernameHelp">Ít nhất 3 ký tự</small>
+                    </div>
+
+                    <div class="pv-auth-field">
+                        <label for="signupEmail" class="pv-auth-label" id="authSignupEmailLabel">Email</label>
+                        <div class="pv-auth-input-wrap">
+                            <span class="pv-auth-input-icon"><i class="bi bi-envelope"></i></span>
+                            <input type="email" class="form-control pv-auth-input" id="signupEmail" required>
+                        </div>
+                    </div>
+
+                    <div class="pv-auth-field">
+                        <label for="signupPassword" class="pv-auth-label" id="authSignupPasswordLabel">Mật khẩu</label>
+                        <div class="pv-auth-input-wrap">
+                            <span class="pv-auth-input-icon"><i class="bi bi-shield-lock"></i></span>
+                            <input type="password" class="form-control pv-auth-input pv-auth-input-password" id="signupPassword" required minlength="6">
+                            <button type="button" class="pv-auth-password-toggle" data-auth-toggle="signupPassword" aria-label="Toggle password">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="pv-auth-field">
+                        <label for="signupPasswordConfirm" class="pv-auth-label" id="authSignupPasswordConfirmLabel">Xác nhận mật khẩu</label>
+                        <div class="pv-auth-input-wrap">
+                            <span class="pv-auth-input-icon"><i class="bi bi-patch-check"></i></span>
+                            <input type="password" class="form-control pv-auth-input pv-auth-input-password" id="signupPasswordConfirm" required>
+                            <button type="button" class="pv-auth-password-toggle" data-auth-toggle="signupPasswordConfirm" aria-label="Toggle password">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn pv-auth-submit" id="signupBtn">
+                        <i class="bi bi-person-plus"></i>
+                        <span id="authSignupBtnText">Tạo tài khoản</span>
+                    </button>
+                </form>
+
+                <p class="pv-auth-switch-copy">
+                    <span id="authSignupSwitchLead">Đã có tài khoản?</span>
+                    <button type="button" class="pv-auth-inline-link" data-auth-switch="login" id="authSignupSwitchAction">Đăng nhập</button>
+                </p>
+            </div>
+        </div>
+
+        {% if auth_mode == 'page' %}
+        <div class="pv-auth-page-footer">
+            <div class="pv-auth-divider">
+                <span id="authPageDividerText">hoặc</span>
+            </div>
+            <a href="/" class="pv-auth-back-link">
+                <i class="bi bi-arrow-left"></i>
+                <span id="authBackHomeText">Quay lại trang chủ</span>
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</div>

@@ -1,0 +1,1825 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}PromptVeo{% endblock %}</title>
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/auth-ui.css') }}">
+
+ <!-- Favicon -->
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='image/logo-remark.png') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='image/logo-remark.png') }}" type="image/png">
+
+
+    <style>
+        /* ============================================================
+           SHARED DESIGN TOKENS
+           ============================================================ */
+        html {
+            overflow-y: scroll;
+        }
+
+        :root {
+            --primary:        #4f46e5;
+            --primary-dark:   #4338ca;
+            --primary-light:  rgba(79, 70, 229, 0.08);
+            --secondary:      #8b5cf6;
+            --text-dark:      #0f172a;
+            --text-body:      #475569;
+            --text-muted:     #94a3b8;
+            --bg:             #f8fafc;
+            --surface:        #ffffff;
+            --border:         #e2e8f0;
+            --border-light:   #f1f5f9;
+            --radius:         8px;
+            --radius-lg:      12px;
+            /* aliases used by standalone page CSS */
+            --primary-color:   #4f46e5;
+            --secondary-color: #8b5cf6;
+            --dark-bg:         #0f172a;
+            --light-bg:        #f8fafc;
+            --text-light:      #64748b;
+            --border-color:    #e2e8f0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: var(--bg);
+            color: var(--text-dark);
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            visibility: hidden;
+        }
+
+        body.ui-ready {
+            visibility: visible;
+        }
+
+        body.mobile-nav-open {
+            overflow: hidden;
+        }
+
+        /* ============================================================
+           SITE HEADER — 3-zone CSS grid: logo | nav | auth
+           KEY: grid-template-columns: 1fr auto 1fr
+                Left  gets 1fr → pushes to left edge
+                Center gets auto → only as wide as its content
+                Right  gets 1fr → pushes to right edge
+                Result: center nav is always perfectly centered regardless
+                        of how wide the left or right content is.
+           ============================================================ */
+        .site-header {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            background: rgba(255, 255, 255, 0.97);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-bottom: 1px solid var(--border-light);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+
+        .header-inner {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+            height: 68px;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            min-width: 0;
+            gap: 0.65rem;
+        }
+
+        .header-center {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 28px;
+        }
+
+        .header-mobile-auth {
+            display: none;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .header-auth-slot {
+            position: relative;
+            width: 132px;
+            min-width: 132px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+        }
+
+        /* ---- Logo ---- */
+        .header-logo {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            font-size: 1.2rem;
+            color: var(--text-dark);
+            text-decoration: none;
+            white-space: nowrap;
+            transition: opacity 0.15s;
+        }
+
+        .header-logo:hover { opacity: 0.8; color: var(--text-dark); }
+
+        .header-logo-img {
+            height: 80px;
+            width: auto;
+            object-fit: contain;
+        }
+
+        .header-logo i {
+            color: var(--primary);
+            font-size: 1.4rem;
+        }
+
+        /* ---- Nav links
+               IMPORTANT: font-weight is fixed at 500 — never changes!
+               Active state uses color + background only.
+               This prevents text-width shifts that cause layout jumps. ---- */
+        .header-nav-link {
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 13px;
+            border-radius: var(--radius);
+            font-size: 0.9375rem;
+            font-weight: 500;          /* always 500 — no weight change */
+            color: var(--text-body);
+            text-decoration: none;
+            white-space: nowrap;       /* prevents wrapping → no height shift */
+            transition: color 0.15s, background 0.15s;
+        }
+
+        .header-nav-link:hover {
+            color: var(--text-dark);
+            background: var(--border-light);
+        }
+
+        .header-nav-link.active {
+            color: var(--primary);
+            background: var(--primary-light);
+            /* font-weight intentionally NOT changed → no width shift */
+        }
+
+        /* ---- Login button ---- */
+        .header-login-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px 6px 11px;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            border: 1px solid rgba(79, 70, 229, 0.18);
+            border-radius: 999px;
+            font-size: 0.88rem;
+            font-weight: 700;
+            text-decoration: none;
+            white-space: nowrap;
+            box-shadow: 0 8px 18px rgba(79, 70, 229, 0.22);
+            transition: transform 0.15s, box-shadow 0.15s, filter 0.15s;
+        }
+
+        .header-login-btn i {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.16);
+            font-size: 0.78rem;
+        }
+
+        .header-login-btn:hover {
+            color: white;
+            transform: translateY(-1px);
+            box-shadow: 0 12px 24px rgba(79, 70, 229, 0.28);
+            filter: brightness(1.03);
+        }
+
+        #authBtnContainer {
+            margin-left: 14px;
+        }
+
+        .public-language-wrap {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .public-language-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 32px;
+            height: 32px;
+            padding: 0;
+            background: white;
+            color: var(--text-dark);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.15s;
+        }
+
+        .public-language-btn i {
+            font-size: 0.82rem;
+        }
+
+        .public-language-btn:hover {
+            background: var(--border-light);
+            border-color: var(--primary);
+            color: var(--primary);
+            transform: translateY(-1px);
+        }
+
+        .public-language-menu {
+            position: absolute;
+            top: calc(100% + 6px);
+            right: 0;
+            min-width: 160px;
+            padding: 6px;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.10);
+            display: none;
+            z-index: 210;
+        }
+
+        .public-language-wrap.open .public-language-menu {
+            display: block;
+        }
+
+        .public-language-item {
+            display: flex;
+            align-items: center;
+            width: 100%;
+            padding: 9px 12px;
+            background: none;
+            border: none;
+            border-radius: calc(var(--radius) - 2px);
+            text-align: left;
+            color: var(--text-body);
+            cursor: pointer;
+            transition: background 0.12s, color 0.12s;
+            font: inherit;
+        }
+
+        .public-language-item:hover,
+        .public-language-item.active {
+            background: var(--border-light);
+            color: var(--primary);
+        }
+
+        /* ---- User dropdown ---- */
+        .user-dropdown-wrap {
+            position: relative;
+        }
+
+        .user-dropdown-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            padding: 0;
+            background: linear-gradient(180deg, #eef2ff 0%, #e0e7ff 100%);
+            color: var(--primary);
+            border: 1px solid rgba(79, 70, 229, 0.22);
+            border-radius: 999px;
+            font-size: 1.25rem;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.22);
+            transition: transform 0.15s, box-shadow 0.15s, background 0.15s;
+        }
+
+        .user-dropdown-btn:hover {
+            background: linear-gradient(180deg, #e7eefe 0%, #dbe4ff 100%);
+            transform: translateY(-1px);
+            box-shadow: 0 7px 16px rgba(79, 70, 229, 0.28);
+        }
+
+        .user-dropdown-menu {
+            position: absolute;
+            top: calc(100% + 6px);
+            right: 0;
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.10);
+            min-width: 200px;
+            padding: 6px;
+            display: none;
+            z-index: 200;
+        }
+
+        .user-dropdown-wrap.open .user-dropdown-menu { display: block; }
+
+        .user-dropdown-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 9px 14px;
+            color: var(--text-body);
+            text-decoration: none;
+            border-radius: calc(var(--radius) - 2px);
+            font-size: 0.9375rem;
+            background: none;
+            border: none;
+            width: 100%;
+            text-align: left;
+            cursor: pointer;
+            transition: background 0.12s, color 0.12s;
+            font-family: inherit;
+        }
+
+        .user-dropdown-item:hover {
+            background: var(--border-light);
+            color: var(--text-dark);
+        }
+
+        .user-dropdown-item.danger { color: #ef4444; }
+        .user-dropdown-item.danger:hover { background: #fef2f2; color: #dc2626; }
+        .user-dropdown-divider { height: 1px; background: var(--border-light); margin: 4px 0; }
+
+        /* ---- Mobile hamburger ---- */
+        .header-mobile-btn {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(241, 245, 249, 0.92) 100%);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            cursor: pointer;
+            color: var(--text-dark);
+            border-radius: 12px;
+            box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08);
+            transition: background 0.15s, border-color 0.15s, color 0.15s, transform 0.15s, box-shadow 0.15s;
+        }
+
+        .header-mobile-btn:hover {
+            background: white;
+            border-color: rgba(79, 70, 229, 0.28);
+            color: var(--primary);
+            transform: translateY(-1px);
+            box-shadow: 0 16px 28px rgba(79, 70, 229, 0.14);
+        }
+
+        .header-mobile-btn i {
+            font-size: 1.16rem;
+            line-height: 1;
+        }
+
+        .mobile-header-action-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            border-radius: 999px;
+            border: 1px solid rgba(79, 70, 229, 0.16);
+            text-decoration: none;
+            transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s, background 0.15s, color 0.15s;
+        }
+
+        .mobile-header-action-btn i {
+            font-size: 1rem;
+            line-height: 1;
+        }
+
+        .mobile-header-action-btn span {
+            display: none;
+            font-size: 0.86rem;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .mobile-header-action-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .mobile-header-action-btn.login {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            box-shadow: 0 10px 22px rgba(79, 70, 229, 0.24);
+        }
+
+        .mobile-header-action-btn.login:hover {
+            color: white;
+            box-shadow: 0 14px 28px rgba(79, 70, 229, 0.28);
+        }
+
+        .mobile-header-action-btn.dashboard {
+            background: linear-gradient(180deg, #eef2ff 0%, #e0e7ff 100%);
+            color: var(--primary);
+            box-shadow: 0 8px 20px rgba(79, 70, 229, 0.18);
+        }
+
+        .mobile-header-action-btn.dashboard:hover {
+            color: var(--primary);
+            border-color: rgba(79, 70, 229, 0.26);
+            box-shadow: 0 12px 24px rgba(79, 70, 229, 0.2);
+        }
+
+        .mobile-nav-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.44);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.22s ease, visibility 0.22s ease;
+            z-index: 1090;
+        }
+
+        .mobile-nav-overlay.is-visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .mobile-drawer {
+            position: fixed;
+            inset: 0 auto 0 0;
+            width: min(86vw, 360px);
+            max-width: 360px;
+            display: flex;
+            flex-direction: column;
+            background:
+                radial-gradient(circle at top right, rgba(99, 102, 241, 0.18), transparent 36%),
+                linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, rgba(248, 250, 252, 0.98) 100%);
+            border-right: 1px solid rgba(226, 232, 240, 0.95);
+            box-shadow: 0 28px 60px rgba(15, 23, 42, 0.22);
+            transform: translateX(calc(-100% - 24px));
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+            z-index: 1100;
+        }
+
+        .mobile-drawer.is-open {
+            transform: translateX(0);
+        }
+
+        .mobile-drawer-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 1.15rem 1rem 1rem;
+            border-bottom: 1px solid rgba(226, 232, 240, 0.9);
+        }
+
+        .mobile-drawer-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            min-width: 0;
+        }
+
+        .mobile-drawer-brand-copy {
+            min-width: 0;
+        }
+
+        .mobile-drawer-brand-title {
+            display: block;
+            font-size: 0.98rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            line-height: 1.15;
+        }
+
+        .mobile-drawer-brand-subtitle {
+            display: block;
+            margin-top: 0.2rem;
+            font-size: 0.76rem;
+            color: var(--text-muted);
+            line-height: 1.3;
+        }
+
+        .mobile-drawer-close {
+            flex-shrink: 0;
+            width: 38px;
+            height: 38px;
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.96);
+            color: var(--text-dark);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: color 0.15s, border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+        }
+
+        .mobile-drawer-close:hover {
+            color: var(--primary);
+            border-color: rgba(79, 70, 229, 0.26);
+            transform: translateY(-1px);
+            box-shadow: 0 10px 20px rgba(79, 70, 229, 0.12);
+        }
+
+        .mobile-drawer-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+        }
+
+        .mobile-drawer-section + .mobile-drawer-section {
+            margin-top: 1rem;
+        }
+
+        .mobile-drawer-section-label {
+            display: inline-flex;
+            align-items: center;
+            margin-bottom: 0.7rem;
+            padding: 0.28rem 0.7rem;
+            border-radius: 999px;
+            background: rgba(79, 70, 229, 0.08);
+            color: var(--primary);
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.02em;
+            text-transform: uppercase;
+        }
+
+        .mobile-drawer-links,
+        .mobile-drawer-actions,
+        .mobile-drawer-language-grid {
+            display: grid;
+            gap: 0.55rem;
+        }
+
+        .mobile-drawer-link,
+        .mobile-drawer-action {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            width: 100%;
+            padding: 0.9rem 1rem;
+            background: rgba(255, 255, 255, 0.84);
+            color: var(--text-body);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            border-radius: 18px;
+            text-decoration: none;
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.05);
+            transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s, background 0.15s, color 0.15s;
+        }
+
+        .mobile-drawer-action {
+            font: inherit;
+            cursor: pointer;
+            text-align: left;
+        }
+
+        .mobile-drawer-link i,
+        .mobile-drawer-action i {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 1.25rem;
+            font-size: 1rem;
+            color: var(--primary);
+        }
+
+        .mobile-drawer-link:hover,
+        .mobile-drawer-action:hover {
+            color: var(--text-dark);
+            border-color: rgba(79, 70, 229, 0.24);
+            background: white;
+            transform: translateY(-1px);
+            box-shadow: 0 16px 34px rgba(79, 70, 229, 0.11);
+        }
+
+        .mobile-drawer-link.active {
+            color: var(--primary);
+            background: linear-gradient(180deg, rgba(238, 242, 255, 0.98) 0%, rgba(224, 231, 255, 0.92) 100%);
+            border-color: rgba(79, 70, 229, 0.2);
+            box-shadow: 0 18px 36px rgba(79, 70, 229, 0.14);
+        }
+
+        .mobile-drawer-action.primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            border-color: rgba(79, 70, 229, 0.16);
+            color: white;
+        }
+
+        .mobile-drawer-action.primary i {
+            color: white;
+        }
+
+        .mobile-drawer-action.primary:hover {
+            color: white;
+            box-shadow: 0 18px 36px rgba(79, 70, 229, 0.2);
+        }
+
+        .mobile-drawer-action.danger {
+            color: #dc2626;
+        }
+
+        .mobile-drawer-action.danger i {
+            color: #dc2626;
+        }
+
+        .mobile-drawer-language-grid .public-language-item {
+            justify-content: flex-start;
+            padding: 0.82rem 1rem;
+            background: rgba(255, 255, 255, 0.78);
+            border: 1px solid rgba(226, 232, 240, 0.9);
+            border-radius: 16px;
+            box-shadow: 0 10px 24px rgba(15, 23, 42, 0.04);
+        }
+
+        .mobile-drawer-language-grid .public-language-item:hover,
+        .mobile-drawer-language-grid .public-language-item.active {
+            background: rgba(238, 242, 255, 0.88);
+            border-color: rgba(79, 70, 229, 0.2);
+        }
+
+        /* ---- Mobile layout (≤992px) ---- */
+        @media (max-width: 991.98px) {
+            .header-inner {
+                grid-template-columns: minmax(0, 1fr) auto;
+                padding: 0 1rem;
+                height: 64px;
+            }
+
+            .header-left {
+                gap: 0.75rem;
+            }
+
+            .header-logo {
+                flex-shrink: 1;
+            }
+
+            .header-logo-img {
+                height: 56px;
+            }
+
+            .header-mobile-btn {
+                display: inline-flex;
+            }
+
+            .header-center,
+            .header-auth-slot {
+                display: none !important;
+            }
+
+            .header-right {
+                gap: 0.7rem;
+            }
+
+            .header-mobile-auth {
+                display: flex;
+                order: 2;
+            }
+
+            .public-language-wrap {
+                order: 1;
+            }
+
+            .public-language-btn {
+                width: 36px;
+                height: 36px;
+            }
+
+            #mobileHeaderAuthBtn {
+                width: auto;
+                min-width: 0;
+                padding: 0 0.95rem 0 0.82rem;
+                gap: 0.5rem;
+            }
+
+            #mobileHeaderAuthBtn span {
+                display: inline;
+            }
+
+            .mobile-drawer,
+            .mobile-nav-overlay {
+                display: block;
+            }
+        }
+
+        @media (min-width: 992px) {
+            .mobile-drawer,
+            .mobile-nav-overlay {
+                display: none !important;
+            }
+        }
+
+        /* ============================================================
+           SHARED FOOTER
+           ============================================================ */
+        .site-footer {
+            background: #0f172a;
+            color: rgba(255, 255, 255, 0.65);
+            padding: 4rem 0 2rem;
+            margin-top: 5rem;
+        }
+
+        .footer-inner {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+        }
+
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 2.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .footer-brand-name {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 0.85rem;
+        }
+
+        .footer-brand-name i { color: #818cf8; font-size: 1.3rem; }
+
+        .footer-brand p {
+            font-size: 0.9375rem;
+            line-height: 1.7;
+            color: rgba(255, 255, 255, 0.55);
+        }
+
+        .footer-col h5 {
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            color: rgba(255, 255, 255, 0.9);
+            margin-bottom: 1.1rem;
+        }
+
+        .footer-col ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+
+        .footer-col a {
+            color: rgba(255, 255, 255, 0.55);
+            text-decoration: none;
+            font-size: 0.9375rem;
+            transition: color 0.15s;
+        }
+
+        .footer-col a:hover { color: white; }
+
+        .footer-bottom {
+            border-top: 1px solid rgba(255, 255, 255, 0.08);
+            padding-top: 1.5rem;
+            text-align: center;
+            font-size: 0.875rem;
+            color: rgba(255, 255, 255, 0.45);
+        }
+
+        .footer-logo {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+}
+
+.footer-logo-img {
+    height: 42px;
+    width: auto;
+    display: block;
+    object-fit: contain;
+    filter: brightness(3) contrast(1.35) saturate(1.2) drop-shadow(0 0 10px rgba(99, 102, 241, 0.45));
+}
+
+        @media (max-width: 768px) {
+            .footer-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 2rem;
+            }
+
+            .footer-brand { grid-column: 1 / -1; }
+        }
+
+        @media (max-width: 480px) {
+            .footer-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    <!-- ====================================================================
+         SITE HEADER
+         3-zone grid: [left: logo] [center: nav] [right: auth + hamburger]
+         The 1fr / auto / 1fr grid columns keep nav perfectly centered
+         on every page, regardless of left/right content width.
+         ==================================================================== -->
+    <header class="site-header">
+        <div class="header-inner">
+
+            <!-- Left: Brand logo -->
+            <div class="header-left">
+                <button
+                    id="mobileMenuToggle"
+                    class="header-mobile-btn"
+                    type="button"
+                    onclick="toggleMobileMenu(event)"
+                    aria-label="Mở bảng điều hướng"
+                    aria-controls="mobileDrawer"
+                    aria-expanded="false">
+                    <i class="bi bi-list"></i>
+                </button>
+
+                <a href="/" class="header-logo">
+                    <img src="{{ url_for('static', filename='image/logo-remark.png') }}" alt="PromptVeo Logo" class="header-logo-img">
+                </a>
+            </div>
+
+            <!-- Center: Navigation links
+                 Active class is set via Jinja request.endpoint check.
+                 Font-weight stays 500 on all items — only color/bg change. -->
+            <nav class="header-center" id="siteNav" aria-label="Điều hướng chính">
+                <a class="header-nav-link{% if request.endpoint == 'main.index' %} active{% endif %}"
+                   href="/">Trang chủ</a>
+                <a class="header-nav-link{% if request.endpoint == 'main.editor' %} active{% endif %}"
+                   href="/editor">Trình soạn thảo</a>
+                <a class="header-nav-link{% if request.endpoint == 'main.video_generator' %} active{% endif %}"
+                   href="/video-generator">Tạo Video AI</a>
+                <a class="header-nav-link{% if request.endpoint == 'main.about' %} active{% endif %}"
+                   href="/about">Giới thiệu</a>
+                <a class="header-nav-link{% if request.endpoint == 'main.contact' %} active{% endif %}"
+                   href="/contact">Liên hệ</a>
+            </nav>
+
+            <!-- Right: Auth controls + mobile toggle -->
+            <div class="header-right">
+
+                <div id="publicLanguageWrap" class="public-language-wrap">
+                    <button type="button" class="public-language-btn" onclick="togglePublicLanguageMenu(event)" aria-label="Ngôn ngữ">
+                        <i class="bi bi-translate"></i>
+                    </button>
+                    <div class="public-language-menu">
+                        <button type="button" class="public-language-item" data-language="vi" onclick="choosePublicLanguage('vi')">
+                            <span>Tiếng Việt</span>
+                        </button>
+                        <button type="button" class="public-language-item" data-language="en" onclick="choosePublicLanguage('en')">
+                            <span>English</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="header-auth-slot">
+                    <!-- Logged-out: login button -->
+                    <div id="authBtnContainer" style="display:none;">
+                        <a href="/auth" class="header-login-btn" data-auth-open="login">
+                            <i class="bi bi-box-arrow-in-right"></i>
+                            <span>Đăng nhập</span>
+                        </a>
+                    </div>
+
+                    <!-- Logged-in: user dropdown (hidden until checkAuth resolves) -->
+                    <div id="userMenuContainer" class="user-dropdown-wrap" style="display:none;">
+                        <button class="user-dropdown-btn" onclick="toggleUserMenu(event)">
+                            <i class="bi bi-person-circle"></i>
+                        </button>
+                        <div class="user-dropdown-menu">
+                            <a href="/dashboard" class="user-dropdown-item">
+                                <i class="bi bi-speedometer2"></i>Bảng điều khiển
+                            </a>
+                            <a href="/editor" class="user-dropdown-item">
+                                <i class="bi bi-pencil-square"></i>Trình soạn thảo
+                            </a>
+                            <a href="/video-generator" class="user-dropdown-item">
+                                <i class="bi bi-play-circle"></i>Tạo video
+                            </a>
+                            <div class="user-dropdown-divider"></div>
+                            <button class="user-dropdown-item danger" onclick="logout()">
+                                <i class="bi bi-box-arrow-right"></i>Đăng xuất
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="header-mobile-auth">
+                    <a
+                        id="mobileHeaderAuthBtn"
+                        href="/auth"
+                        class="mobile-header-action-btn login"
+                        data-auth-open="login"
+                        aria-label="Đăng nhập"
+                        style="display:none;">
+                        <i class="bi bi-box-arrow-in-right"></i>
+                        <span>Đăng nhập</span>
+                    </a>
+                    <a
+                        id="mobileHeaderDashboardBtn"
+                        href="/dashboard"
+                        class="mobile-header-action-btn dashboard"
+                        aria-label="Bảng điều khiển"
+                        style="display:none;">
+                        <i class="bi bi-person-circle"></i>
+                    </a>
+                </div>
+
+            </div>
+        </div>
+    </header>
+
+    <div id="mobileNavOverlay" class="mobile-nav-overlay" onclick="closeMobileMenu()" hidden></div>
+    <aside id="mobileDrawer" class="mobile-drawer" aria-hidden="true">
+        <div class="mobile-drawer-header">
+            <div class="mobile-drawer-brand">
+                <img src="{{ url_for('static', filename='image/logo-remark.png') }}" alt="PromptVeo Logo" class="header-logo-img">
+                <div class="mobile-drawer-brand-copy">
+                    <span class="mobile-drawer-brand-title">PromptVeo</span>
+                    <span class="mobile-drawer-brand-subtitle">Không gian video AI</span>
+                </div>
+            </div>
+            <button type="button" class="mobile-drawer-close" onclick="closeMobileMenu()" aria-label="Đóng menu">
+                <i class="bi bi-x-lg"></i>
+            </button>
+        </div>
+        <div class="mobile-drawer-body">
+            <div class="mobile-drawer-section">
+                <div class="mobile-drawer-section-label">Điều hướng</div>
+                <div class="mobile-drawer-links">
+                    <a class="mobile-drawer-link{% if request.endpoint == 'main.index' %} active{% endif %}" href="/" data-mobile-drawer-close>
+                        <i class="bi bi-house-door"></i>
+                        <span>Trang chủ</span>
+                    </a>
+                    <a class="mobile-drawer-link{% if request.endpoint == 'main.editor' %} active{% endif %}" href="/editor" data-mobile-drawer-close>
+                        <i class="bi bi-pencil-square"></i>
+                        <span>Trình soạn thảo</span>
+                    </a>
+                    <a class="mobile-drawer-link{% if request.endpoint == 'main.video_generator' %} active{% endif %}" href="/video-generator" data-mobile-drawer-close>
+                        <i class="bi bi-play-circle"></i>
+                        <span>Tạo Video AI</span>
+                    </a>
+                    <a class="mobile-drawer-link{% if request.endpoint == 'main.about' %} active{% endif %}" href="/about" data-mobile-drawer-close>
+                        <i class="bi bi-stars"></i>
+                        <span>Giới thiệu</span>
+                    </a>
+                    <a class="mobile-drawer-link{% if request.endpoint == 'main.contact' %} active{% endif %}" href="/contact" data-mobile-drawer-close>
+                        <i class="bi bi-envelope"></i>
+                        <span>Liên hệ</span>
+                    </a>
+                </div>
+            </div>
+
+            <div id="mobileDrawerUserSection" class="mobile-drawer-section" style="display:none;">
+                <div class="mobile-drawer-actions">
+                    <button type="button" class="mobile-drawer-action danger" onclick="logout()" data-mobile-drawer-close>
+                        <i class="bi bi-box-arrow-right"></i>
+                        <span>Đăng xuất</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Flash messages (for contact form, etc.) -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div style="max-width:960px; margin:1.5rem auto 0; padding:0 1.5rem;">
+        {% for category, message in messages %}
+        <div class="alert alert-{{ 'success' if category == 'success' else 'info' }} alert-dismissible fade show" role="alert">
+            {{ message }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+
+    <!-- ====================================================================
+         PAGE CONTENT
+         ==================================================================== -->
+    {% block content %}{% endblock %}
+
+    <div id="authModal" class="pv-auth-modal" aria-hidden="true">
+        {% set auth_mode = 'modal' %}
+        {% include 'partials/auth_panel.html' %}
+    </div>
+
+    <!-- ====================================================================
+         SITE FOOTER
+         ==================================================================== -->
+    <footer class="site-footer">
+        <div class="footer-inner">
+            <div class="footer-grid">
+
+                <!-- Brand -->
+                <div class="footer-brand">
+                    <div class="footer-brand-name">
+                        <a href="/" class="footer-logo">
+    <img src="{{ url_for('static', filename='image/logo-remark.png') }}" alt="PromptVeo Logo" class="header-logo-img">
+</a>
+                    </div>
+                    <p>Tối ưu hóa prompt bằng AI cho việc tạo video. Tạo video chất lượng chuyên nghiệp với Veo3 và kỹ thuật prompt engineering thông minh.</p>
+                </div>
+
+                <!-- Navigation links -->
+                <div class="footer-col">
+                    <h5>Điều hướng</h5>
+                    <ul>
+                        <li><a href="/">Trang chủ</a></li>
+                        <li><a href="/editor">Trình soạn thảo</a></li>
+                        <li><a href="/video-generator">Tạo Video AI</a></li>
+                        <li><a href="/about">Giới thiệu</a></li>
+                        <li><a href="/contact">Liên hệ</a></li>
+                    </ul>
+                </div>
+
+                <!-- Product links -->
+                <div class="footer-col">
+                    <h5>Sản phẩm</h5>
+                    <ul>
+                        <li><a href="/editor">Trình soạn thảo</a></li>
+                        <li><a href="/video-generator">Tạo Video AI</a></li>
+                        <li><a href="/dashboard">Bảng điều khiển</a></li>
+                    </ul>
+                </div>
+
+                <!-- Company links -->
+                <div class="footer-col">
+                    <h5>Công ty</h5>
+                    <ul>
+                        <li><a href="/about">Giới thiệu</a></li>
+                        <li><a href="/contact">Liên hệ</a></li>
+                    </ul>
+                </div>
+
+            </div>
+
+            <div class="footer-bottom">
+                <p>&copy; 2026 PromptVeo. Tất cả các quyền được bảo lưu.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ====================================================================
+         SCRIPTS — Bootstrap + shared auth / nav logic
+         ==================================================================== -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        const API_BASE_URL = window.location.origin;
+        const APP_LANGUAGE_KEY = 'promptveo_language';
+        const APP_GUEST_LANGUAGE_KEY = 'promptveo_guest_language';
+        const APP_CURRENT_USER_LANGUAGE_KEY = 'promptveo_current_user_language_key';
+        const APP_TEXT_TRANSLATIONS = {
+            'Trang chủ': 'Home',
+            'Trình soạn thảo': 'Editor',
+            'Tạo Video AI': 'Create AI Video',
+            'Giới thiệu': 'About',
+            'Liên hệ': 'Contact',
+            'Đăng nhập': 'Login',
+            'Tạo tài khoản': 'Create account',
+            'Bảng điều khiển': 'Dashboard',
+            'Tạo video': 'Create video',
+            'Ngôn ngữ': 'Language',
+            'Đăng xuất': 'Logout',
+            'Mở menu': 'Open menu',
+            'Mở bảng điều hướng': 'Open navigation drawer',
+            'Đóng menu': 'Close menu',
+            'Điều hướng chính': 'Main navigation',
+            'Không gian video AI': 'AI video workspace',
+            'Tiếng Việt': 'Vietnamese',
+            'Tối ưu hóa prompt bằng AI cho việc tạo video. Tạo video chất lượng chuyên nghiệp với Veo3 và kỹ thuật prompt engineering thông minh.': 'AI-powered prompt optimization for video creation. Produce professional-quality videos with Veo3 and smart prompt engineering.',
+            'Điều hướng': 'Navigation',
+            'Sản phẩm': 'Product',
+            'Công ty': 'Company',
+            'Tất cả các quyền được bảo lưu.': 'All rights reserved.',
+            '© 2026 PromptVeo. Tất cả các quyền được bảo lưu.': '© 2026 PromptVeo. All rights reserved.',
+            'Tạo Video AI – PromptVeo': 'Create AI Video - PromptVeo',
+            'PromptVeo - Tối ưu prompt AI cho video chất lượng cao': 'PromptVeo - Optimize AI prompts for high-quality video',
+            'Về PromptVeo - Công cụ tối ưu prompt cho video AI': 'About PromptVeo - AI video prompt optimization tool',
+            'Liên hệ - PromptVeo': 'Contact - PromptVeo',
+            'Bảng Điều Khiển – PromptVeo': 'Dashboard - PromptVeo',
+            'Trình Soạn Thảo Prompt': 'Prompt Editor',
+            'Trình Soạn Thảo Prompt - PromptVeo': 'Prompt Editor - PromptVeo',
+            'PromptVeo Workspace': 'PromptVeo Workspace',
+            'Prompt Creator': 'Prompt Creator',
+            'Tối ưu prompt để tạo': 'Optimize prompts for',
+            'Tối ưu prompt để tạo Video AI chất lượng cao': 'Optimize prompts for high-quality AI video',
+            'Video AI chất lượng cao': 'High-quality AI video',
+            'PromptVeo giúp bạn viết prompt hoàn hảo cho video AI. AI tự động bổ sung chi tiết kỹ thuật, tối ưu cấu trúc và hỗ trợ tạo video ngay trên nền tảng.': 'PromptVeo helps you craft better prompts for AI video. The AI adds technical detail, improves structure, and lets you generate videos directly on the platform.',
+            'Tối ưu Prompt': 'Optimize Prompt',
+            'Miễn phí bắt đầu': 'Free to start',
+            'Prompt tối ưu tự động': 'Automatic prompt optimization',
+            'Tạo video nhanh chóng': 'Fast video generation',
+            'Video đã được tạo': 'Videos generated',
+            'Người dùng tin tưởng': 'Trusted users',
+            'Tối ưu tốc độ workflow': 'Workflow speed boost',
+            'Hài lòng': 'Satisfied',
+            'Tính năng nổi bật': 'Key features',
+            'Tại sao chọn PromptVeo?': 'Why choose PromptVeo?',
+            'Công cụ tối ưu prompt và tạo video AI dành cho content creator': 'Prompt optimization and AI video creation for content creators',
+            'Tối ưu Prompt tự động': 'Automatic prompt optimization',
+            'AI phân tích ý tưởng và tự động bổ sung chi tiết: góc quay, ánh sáng, chuyển động camera, phong cách hình ảnh.': 'AI analyzes your idea and automatically adds details such as camera angle, lighting, camera movement, and visual style.',
+            'Tối ưu cho Veo3': 'Optimized for Veo3',
+            'Cấu trúc prompt được thiết kế riêng cho Veo3, đảm bảo kết quả video chất lượng cao nhất.': 'Prompt structure is tailored for Veo3 to deliver the highest-quality video results.',
+            'Template đa dạng': 'Diverse templates',
+            'Thư viện mẫu prompt phong phú cho cinematic, tutorial, product demo giúp bạn bắt đầu nhanh hơn.': 'A rich template library for cinematic, tutorial, and product demo videos helps you start faster.',
+            'Sau khi có prompt hoàn hảo, tạo video ngay trên nền tảng. Không cần chuyển sang công cụ khác.': 'Once your prompt is ready, generate the video directly on the platform. No need to switch tools.',
+            'Tiết kiệm thời gian': 'Save time',
+            'Giảm đáng kể thời gian thử-sai với prompt. Viết một lần, dùng được ngay.': 'Reduce prompt trial and error significantly. Write once and use it immediately.',
+            'Bảo mật cao': 'High security',
+            'Dữ liệu và prompt của bạn được bảo vệ an toàn. Không chia sẻ với bên thứ ba.': 'Your data and prompts are protected securely and are not shared with third parties.',
+            'Video mẫu': 'Sample videos',
+            'Video được tạo bởi PromptVeo': 'Videos created with PromptVeo',
+            'Khám phá những video chất lượng cao được tạo từ prompt tối ưu': 'Explore high-quality videos generated from optimized prompts',
+            'Kiến trúc': 'Architecture',
+            'Động vật': 'Animals',
+            'Thiên nhiên': 'Nature',
+            'Phong cảnh': 'Landscape',
+            'Công trình kiến trúc': 'Architecture project',
+            'Video cinematic về tòa nhà hiện đại với góc quay chuyên nghiệp': 'A cinematic video of a modern building with professional camera angles',
+            'Thú cưng đáng yêu': 'Adorable pets',
+            'Mèo con dễ thương với ánh sáng tự nhiên và bokeh mềm mại': 'A cute kitten with natural lighting and soft bokeh',
+            'Người bạn trung thành': 'A loyal companion',
+            'Chú chó vui vẻ trong khung cảnh ngoài trời tươi sáng': 'A cheerful dog in a bright outdoor setting',
+            'Hoàng hôn rực rỡ': 'Radiant sunset',
+            'Cảnh hoàng hôn tuyệt đẹp với màu sắc gradient ấm áp': 'A beautiful sunset scene with warm gradient colors',
+            'Núi non hùng vĩ': 'Majestic mountains',
+            'Phong cảnh núi non với drone shot và chuyển động mượt mà': 'Mountain scenery with drone shots and smooth motion',
+            'Quy trình đơn giản': 'Simple workflow',
+            '3 bước để có prompt hoàn hảo': '3 steps to craft the perfect prompt',
+            'Từ ý tưởng đến prompt tối ưu và video hoàn chỉnh': 'From idea to an optimized prompt and a finished video',
+            'Nhập ý tưởng': 'Enter your idea',
+            'Mô tả ngắn gọn về video bạn muốn tạo: chủ đề, phong cách, cảm xúc mong muốn.': 'Briefly describe the video you want to create: theme, style, and desired mood.',
+            'AI tối ưu prompt': 'AI optimizes the prompt',
+            'AI bổ sung chi tiết kỹ thuật: góc quay, ánh sáng, chuyển động camera, cấu trúc chuẩn Veo3.': 'AI adds technical details such as camera angles, lighting, camera movement, and a Veo3-ready structure.',
+            'Sử dụng hoặc tạo video': 'Use it or create a video',
+            'Copy prompt để dùng ở công cụ khác hoặc tạo video ngay trên PromptVeo.': 'Copy the prompt for another tool or generate the video directly in PromptVeo.',
+            'Khám phá': 'Explore',
+            'Template Prompt phổ biến': 'Popular prompt templates',
+            'Bắt đầu với các mẫu prompt được thiết kế sẵn cho từng phong cách video': 'Start with ready-made prompt templates for different video styles',
+            'Thử ngay': 'Try now',
+            'Sẵn sàng tối ưu prompt của bạn?': 'Ready to optimize your prompt?',
+            'Bắt đầu viết prompt chuyên nghiệp ngay hôm nay. Miễn phí, không cần thẻ tín dụng.': 'Start writing professional prompts today. Free, with no credit card required.',
+            'Tối ưu Prompt ngay': 'Optimize your prompt now',
+            'Điện ảnh': 'Cinematic',
+            'Tạo video điện ảnh ấn tượng với bố cục và góc máy chuyên nghiệp': 'Create stunning cinematic videos with professional framing and camera work',
+            'Hướng dẫn': 'Tutorial',
+            'Nội dung hướng dẫn với trình bày rõ ràng và dễ hiểu': 'Educational content with clear and easy-to-follow demonstrations',
+            'Trình diễn sản phẩm': 'Product Demo',
+            'Giới thiệu sản phẩm với cách trình bày chuyên nghiệp': 'Showcase products with a professional presentation',
+            'Chúng tôi xây PromptVeo để người làm nội dung tập trung vào ý tưởng, không mắc kẹt ở cú pháp.': 'We built PromptVeo so creators can focus on ideas instead of getting stuck on syntax.',
+            'PromptVeo là công cụ giúp bạn viết prompt tốt hơn cho video AI: rõ ý, đúng ngữ cảnh và tiết kiệm thời gian thử-sai. Mục tiêu của chúng tôi là đưa AI sáng tạo đến gần hơn với mọi người một cách thực tế.': 'PromptVeo helps you write better prompts for AI video: clearer, more contextual, and with less trial and error. Our goal is to make creative AI practically accessible to more people.',
+            'Từ ý tưởng đến video hoàn chỉnh': 'From idea to finished video',
+            'Creative AI Workflow': 'Creative AI Workflow',
+            'Sứ mệnh & tầm nhìn': 'Mission & vision',
+            'Biến quy trình làm video AI thành trải nghiệm rõ ràng, dễ học và đáng tin cậy.': 'Turn AI video creation into a clear, learnable, and trustworthy experience.',
+            'Chúng tôi tin rằng khả năng sáng tạo không nên bị giới hạn bởi kỹ thuật viết prompt. PromptVeo được thiết kế để hỗ trợ cả người mới bắt đầu lẫn creator có kinh nghiệm, với giao diện gọn gàng và gợi ý thực dụng.': 'We believe creativity should not be limited by prompt-writing technique. PromptVeo is designed to support both beginners and experienced creators with a clean interface and practical guidance.',
+            'Tầm nhìn của chúng tôi là xây một nền tảng nơi AI giúp bạn tăng chất lượng nội dung theo cách mạch lạc: viết tốt hơn, tối ưu nhanh hơn, tạo video chủ động hơn.': 'Our vision is to build a platform where AI helps you improve content quality in a structured way: write better, optimize faster, and create videos more proactively.',
+            'Workflow thông minh, không rối': 'Smart workflow, no clutter',
+            'Tách rõ từng bước: viết - tối ưu - tạo video': 'Clear separation of each step: write - optimize - create video',
+            'Gợi ý theo ngữ cảnh thay vì “mẹo chung chung”': 'Context-aware guidance instead of generic tips',
+            'Ưu tiên kết quả thực tế cho creator Việt': 'Prioritize practical results for Vietnamese creators',
+            'Giá trị cốt lõi': 'Core values',
+            '4 nguyên tắc chúng tôi theo đuổi mỗi ngày': '4 principles we pursue every day',
+            'Sáng tạo có định hướng': 'Guided creativity',
+            'Giữ tinh thần sáng tạo, nhưng luôn bám mục tiêu nội dung và đối tượng người xem.': 'Stay creative, but always aligned with the content goal and target audience.',
+            'Đơn giản để dùng lâu dài': 'Simple enough for long-term use',
+            'Thiết kế tối giản, dễ hiểu, tránh phức tạp hóa những việc vốn nên nhanh gọn.': 'Designed to be minimal and easy to understand, avoiding unnecessary complexity in tasks that should stay fast.',
+            'Tốc độ có kiểm soát': 'Speed with control',
+            'Tăng tốc quá trình làm việc nhưng vẫn giữ khả năng kiểm soát chất lượng đầu ra.': 'Speed up the workflow while preserving control over output quality.',
+            'Chất lượng đáng tin': 'Reliable quality',
+            'Mỗi tính năng đều hướng tới prompt rõ ràng, nhất quán và dễ tái sử dụng cho dự án thật.': 'Every feature is built to produce prompts that are clear, consistent, and reusable for real projects.',
+            'PromptVeo giúp bạn như thế nào': 'How PromptVeo helps you',
+            'Lộ trình làm việc từ ý tưởng đến video': 'A workflow from idea to video',
+            'Viết ý tưởng gốc': 'Write the original idea',
+            'Bạn mô tả mục tiêu, tone và bối cảnh video theo cách tự nhiên của riêng mình.': 'You describe the goal, tone, and video context in your own natural way.',
+            'Tối ưu prompt': 'Optimize the prompt',
+            'Hệ thống gợi ý bổ sung các chi tiết cần thiết để prompt rõ hơn và nhất quán hơn.': 'The system suggests the necessary details to make your prompt clearer and more consistent.',
+            'Chuyển sang tạo video ngay với prompt đã được tinh chỉnh, giảm đáng kể vòng lặp thử-sai.': 'Move straight into video creation with a refined prompt, reducing trial-and-error significantly.',
+            'Vì sao sản phẩm này tồn tại': 'Why this product exists',
+            'PromptVeo được tạo ra từ nhu cầu rất thật của người làm nội dung.': 'PromptVeo was created from the real needs of content creators.',
+            'Trước đây, để có một prompt tốt chúng tôi phải sửa đi sửa lại nhiều lần và mất rất nhiều thời gian. PromptVeo ra đời để giải quyết chính nỗi đau đó: giúp quá trình sáng tạo mượt hơn, bớt mệt hơn và cho kết quả ổn định hơn.': 'In the past, getting a good prompt meant revising it again and again and spending a lot of time. PromptVeo was built to solve exactly that pain: make creation smoother, less tiring, and more consistent in its results.',
+            'Chúng tôi không cố làm một nền tảng hào nhoáng. Chúng tôi muốn làm một công cụ bạn có thể mở lên mỗi ngày và tin tưởng sử dụng.': 'We are not trying to build a flashy platform. We want to build a tool you can open every day and trust to use.',
+            'Sẵn sàng bắt đầu với PromptVeo?': 'Ready to get started with PromptVeo?',
+            'Trải nghiệm cách làm video AI gọn gàng hơn với trình soạn thảo và quy trình tối ưu prompt của chúng tôi.': 'Experience a cleaner AI video workflow with our editor and prompt optimization process.',
+            'Mở trình soạn thảo': 'Open the editor',
+            'Liên hệ với chúng tôi': 'Contact us',
+            'Nếu bạn cần hỗ trợ kỹ thuật, góp ý tính năng hoặc có câu hỏi về tài khoản, đội ngũ PromptVeo luôn sẵn sàng phản hồi.': 'If you need technical support, want to suggest features, or have account questions, the PromptVeo team is ready to respond.',
+            'Email hỗ trợ': 'Support email',
+            'Phù hợp cho câu hỏi chung và hỗ trợ tài khoản': 'Best for general questions and account support',
+            'Hỗ trợ kỹ thuật': 'Technical support',
+            'Khi gặp lỗi hệ thống, render hoặc API': 'For system, rendering, or API issues',
+            'Thời gian phản hồi': 'Response time',
+            'Trung bình 4-8 giờ làm việc': 'Usually within 4-8 business hours',
+            'Ưu tiên ticket kỹ thuật có thông tin chi tiết': 'Technical tickets with detailed information are prioritized',
+            'Gửi tin nhắn': 'Send a message',
+            'Điền thông tin bên dưới, chúng tôi sẽ phản hồi sớm nhất có thể.': 'Fill in the form below and we will respond as soon as possible.',
+            'Họ và tên': 'Full name',
+            'Chủ đề': 'Subject',
+            'Nội dung tin nhắn': 'Message',
+            'Gửi tin nhắn': 'Send message',
+            'Chúng tôi có thể hỗ trợ gì?': 'What can we help with?',
+            'Mẹo để được hỗ trợ nhanh': 'Tips for faster support',
+            'Thanh toán & tài khoản': 'Billing & account',
+            'Góp ý tính năng': 'Feature feedback',
+            'Hợp tác': 'Partnership',
+            'Khác': 'Other',
+            'Cài đặt và sử dụng trình soạn thảo prompt': 'Setting up and using the prompt editor',
+            'Xử lý lỗi tạo video hoặc trạng thái video': 'Troubleshooting video generation errors or video status issues',
+            'Hỗ trợ tài khoản, gói dịch vụ và thanh toán': 'Help with account, plans, and billing',
+            'Tiếp nhận góp ý để cải thiện sản phẩm': 'Collecting feedback to improve the product',
+            'Hãy mô tả rõ bối cảnh, bước thực hiện và thông báo lỗi (nếu có). Thông tin càng cụ thể, phản hồi càng nhanh và chính xác.': 'Please describe the context, reproduction steps, and any error message if available. The more specific the information, the faster and more accurate the response.',
+            'Mỗi phản hồi của bạn đều giúp PromptVeo tốt hơn.': 'Every piece of feedback helps PromptVeo get better.',
+            'Chúng tôi đọc và xử lý từng yêu cầu một cách nghiêm túc để trải nghiệm của bạn ngày càng mượt mà hơn.': 'We review and handle each request seriously so your experience keeps getting smoother.',
+            'Đăng nhập / Đăng ký - PromptVeo': 'Login / Sign up - PromptVeo',
+            'Nền tảng tạo video AI': 'AI video creation platform',
+            'Đăng ký': 'Sign up',
+            'Tên đăng nhập hoặc Email': 'Username or Email',
+            'Mật khẩu': 'Password',
+            'Prompt Của Bạn': 'Your Prompt',
+            'Tùy chọn nâng cao': 'Advanced options',
+            'Phong cách': 'Style',
+            'Tâm trạng': 'Mood',
+            'Chuyển động camera': 'Camera movement',
+            'Ánh sáng': 'Lighting',
+            'Tỉ lệ khung hình': 'Aspect ratio',
+            'Thời lượng': 'Duration',
+            'Tối Ưu hóa với AI': 'Optimize with AI',
+            'Mẹo: Hãy cụ thể về góc máy, ánh sáng và tâm trạng để có kết quả tốt nhất': 'Tip: Be specific about camera angle, lighting, and mood for the best results',
+            'Kết quả': 'Results',
+            'Mẫu': 'Templates',
+            'Lịch sử': 'History',
+            'Nhập một prompt và nhấp "Tối ưu hóa với AI" để xem phép thuật xảy ra!': 'Enter a prompt and click "Optimize with AI" to see the magic happen!',
+            'Đang tải...': 'Loading...',
+            'Please log in again': 'Please log in again',
+            'Request failed': 'Request failed',
+            'Vui lòng đăng nhập để tối ưu hóa prompt': 'Please log in to optimize the prompt',
+            'Vui lòng nhập một prompt': 'Please enter a prompt',
+            'Prompt quá ngắn. Vui lòng cung cấp thêm chi tiết.': 'The prompt is too short. Please provide more detail.',
+            'Đang tối ưu hóa...': 'Optimizing...',
+            'AI đang tối ưu hóa prompt của bạn...': 'AI is optimizing your prompt...',
+            'Tối ưu hóa prompt thành công!': 'Prompt optimized successfully!',
+            'Tối ưu hóa thất bại': 'Optimization failed',
+            'Lỗi': 'Error',
+            'Không thể tối ưu hóa prompt': 'Unable to optimize prompt',
+            'Nhân vật chính': 'Main subject',
+            'Ngoại hình': 'Appearance',
+            'Hành động': 'Action',
+            'Môi trường / Cảnh': 'Environment / Scene',
+            'Camera / Góc quay': 'Camera / Shot',
+            'Cảm xúc / Tâm trạng': 'Emotion / Mood',
+            'Phong cách hình ảnh': 'Visual style',
+            'Nhất quán nhân vật': 'Character consistency',
+            'Cấu Trúc Prompt': 'Prompt Structure',
+            'Prompt Đã Tối Ưu Hóa': 'Optimized Prompt',
+            'Sao chép': 'Copy',
+            'Gợi ý': 'Suggestions',
+            'Prompt Phủ định': 'Negative Prompt',
+            'Tạo Video với Veo3': 'Create Video with Veo3',
+            'Đã sao chép!': 'Copied!',
+            'Không thể tải mẫu': 'Unable to load templates',
+            'Không có mẫu nào': 'No templates available',
+            'Mẫu đã được chèn! Nhấp "Tối ưu hóa với AI" để cải thiện nó.': 'Template inserted! Click "Optimize with AI" to improve it.',
+            'Vui lòng đăng nhập để xem lịch sử': 'Please log in to view history',
+            'Đăng nhập để tiếp tục': 'Log in to continue',
+            'Không thể tải lịch sử': 'Unable to load history',
+            'Chưa có lịch sử prompt': 'No prompt history yet',
+            'Các prompt đã tối ưu hóa của bạn sẽ xuất hiện ở đây': 'Your optimized prompts will appear here',
+            'Prompt đã tải từ lịch sử': 'Prompt loaded from history',
+            'Không thể tải prompt': 'Unable to load prompt',
+            'Bảng điều khiển cá nhân': 'Personal dashboard',
+            'Chào mừng trở lại,': 'Welcome back,',
+            'Theo dõi hiệu suất làm việc và tiếp tục quy trình tạo video AI của bạn.': 'Track your progress and continue your AI video workflow.',
+            'Tạo Prompt': 'Create Prompt',
+            'Tạo Video': 'Create Video',
+            'Tổng prompts': 'Total prompts',
+            'Tổng videos': 'Total videos',
+            'Đã hoàn thành': 'Completed',
+            'Đang xử lý': 'Processing',
+            'Thao tác nhanh': 'Quick actions',
+            'Xem Prompts': 'View prompts',
+            'Xem Videos': 'View videos',
+            'Prompts gần đây': 'Recent prompts',
+            'Mở editor': 'Open editor',
+            'Videos gần đây': 'Recent videos',
+            'Tạo mới': 'Create new',
+            'Gợi ý làm việc hiệu quả': 'Productivity tips',
+            'Tối ưu Prompt': 'Optimize Prompt',
+            'Cải thiện prompt nhanh với Gemini': 'Improve prompts quickly with Gemini',
+            'Bắt đầu quy trình render ngay': 'Start the rendering workflow now',
+            'Quản lý nội dung đã lưu': 'Manage your saved content',
+            'Theo dõi trạng thái và kết quả': 'Track status and results',
+            'Mô tả rõ mục tiêu, chủ thể và phong cách ngay từ câu đầu tiên.': 'Describe the goal, subject, and style clearly from the first sentence.',
+            'Luôn thêm bối cảnh ánh sáng, góc máy và tỷ lệ khung hình khi cần.': 'Always add lighting context, camera angle, and aspect ratio when needed.',
+            'Tái sử dụng prompt đã hiệu quả để tiết kiệm thời gian cho dự án mới.': 'Reuse effective prompts to save time on new projects.',
+            'Tài khoản': 'Account',
+            'Đổi mật khẩu': 'Change password',
+            'Mật khẩu hiện tại': 'Current password',
+            'Mật khẩu mới': 'New password',
+            'Xác nhận mật khẩu mới': 'Confirm new password',
+            'Cập nhật mật khẩu': 'Update password',
+            'Tham gia:': 'Joined:',
+            'Người dùng': 'User',
+            'Chưa có prompts': 'No prompts yet',
+            'Hãy bắt đầu với prompt đầu tiên để tạo video AI.': 'Start with your first prompt to create AI videos.',
+            'Đã tối ưu': 'Optimized',
+            'Chỉnh sửa': 'Edit',
+            'Xóa': 'Delete',
+            'Chưa có videos': 'No videos yet',
+            'Bạn có thể tạo video đầu tiên ngay bây giờ.': 'You can create your first video right now.',
+            'Xem': 'View',
+            'Xóa prompt này?': 'Delete this prompt?',
+            'Xóa video này?': 'Delete this video?',
+            'Vui lòng nhập mật khẩu hiện tại.': 'Please enter your current password.',
+            'Mật khẩu mới phải có ít nhất 6 ký tự.': 'The new password must be at least 6 characters long.',
+            'Mật khẩu xác nhận không khớp.': 'The confirmation password does not match.',
+            'Đang xử lý…': 'Processing…',
+            'Không thể kết nối máy chủ.': 'Unable to connect to the server.',
+            'Mật khẩu đã được cập nhật thành công!': 'Password updated successfully!',
+            'Đổi mật khẩu thất bại.': 'Failed to change password.',
+            'Tạo Video AI': 'Create AI Video',
+            'Sử dụng prompt đã tối ưu để tạo video chuyên nghiệp chỉ trong vài phút.': 'Use an optimized prompt to create professional video in just a few minutes.',
+            'Mô tả video của bạn': 'Describe your video',
+            'Ví dụ: Một người đàn ông đi bộ trên phố Tokyo vào ban đêm, ánh đèn neon phản chiếu trên mặt đường ướt…': 'Example: A man walks through Tokyo streets at night, with neon lights reflecting on the wet pavement...',
+            'Cài đặt': 'Settings',
+            'Tỉ lệ': 'Aspect ratio',
+            'Model / chi phí': 'Model / cost',
+            'Hệ thống tự chọn model Leonardo rẻ nhất': 'The system automatically selects the most affordable Leonardo model',
+            'Tạo Video': 'Create Video',
+            'Video của bạn sẽ hiển thị ở đây': 'Your video will appear here',
+            'Nhập mô tả và nhấn "Tạo Video" để bắt đầu': 'Enter a description and click "Create Video" to start',
+            'Sẵn sàng tạo video mới': 'Ready to create a new video',
+            'Nhấn "Tạo Video" để bắt đầu': 'Click "Create Video" to start'
+        };
+        const APP_ATTRIBUTE_TRANSLATIONS = {
+            placeholder: {
+                'Ví dụ: Một người đàn ông đi bộ trên phố Tokyo vào ban đêm, ánh đèn neon phản chiếu trên mặt đường ướt…': 'Example: A man walks through Tokyo streets at night, with neon lights reflecting on the wet pavement...',
+                'Nguyễn Văn A': 'John Doe',
+                'Chọn chủ đề bạn cần hỗ trợ': 'Choose the topic you need help with',
+                'Mô tả rõ vấn đề hoặc câu hỏi của bạn để chúng tôi hỗ trợ nhanh hơn...': 'Describe your issue or question clearly so we can help you faster...',
+                'Nhập mật khẩu hiện tại': 'Enter current password',
+                'Tối thiểu 6 ký tự': 'At least 6 characters',
+                'Nhập lại mật khẩu mới': 'Re-enter new password'
+            },
+            title: {
+                'Hệ thống tự chọn model Leonardo rẻ nhất': 'The system automatically selects the most affordable Leonardo model'
+            },
+            'aria-label': {
+                'Điều hướng chính': 'Main navigation',
+                'Mở menu': 'Open menu',
+                'Mở bảng điều hướng': 'Open navigation drawer',
+                'Đóng menu': 'Close menu',
+                'Close': 'Close',
+                'Video trước': 'Previous video',
+                'Video tiếp theo': 'Next video',
+                'Hiện/ẩn': 'Show or hide',
+                'Đăng nhập': 'Login',
+                'Bảng điều khiển': 'Dashboard',
+                'Ngôn ngữ': 'Language'
+            }
+        };
+
+        function buildReverseMap(source) {
+            return Object.fromEntries(Object.entries(source).map(([vi, en]) => [en, vi]));
+        }
+
+        const APP_TEXT_TRANSLATIONS_REVERSED = buildReverseMap(APP_TEXT_TRANSLATIONS);
+        const APP_ATTRIBUTE_TRANSLATIONS_REVERSED = {
+            placeholder: buildReverseMap(APP_ATTRIBUTE_TRANSLATIONS.placeholder),
+            title: buildReverseMap(APP_ATTRIBUTE_TRANSLATIONS.title),
+            'aria-label': buildReverseMap(APP_ATTRIBUTE_TRANSLATIONS['aria-label'])
+        };
+
+        function buildUserLanguageStorageKey(userIdentifier) {
+            return userIdentifier ? `${APP_LANGUAGE_KEY}_${userIdentifier}` : null;
+        }
+
+        function getGuestLanguage() {
+            return localStorage.getItem(APP_GUEST_LANGUAGE_KEY) || 'vi';
+        }
+
+        function setGuestLanguage(language) {
+            localStorage.setItem(APP_GUEST_LANGUAGE_KEY, language === 'en' ? 'en' : 'vi');
+        }
+
+        function getCurrentUserLanguageKey() {
+            return localStorage.getItem(APP_CURRENT_USER_LANGUAGE_KEY);
+        }
+
+        function setCurrentUserLanguageKey(userIdentifier) {
+            if (!userIdentifier) {
+                localStorage.removeItem(APP_CURRENT_USER_LANGUAGE_KEY);
+                return;
+            }
+            localStorage.setItem(APP_CURRENT_USER_LANGUAGE_KEY, buildUserLanguageStorageKey(userIdentifier));
+        }
+
+        function getCurrentLanguage() {
+            const currentUserLanguageKey = getCurrentUserLanguageKey();
+            if (currentUserLanguageKey) {
+                return localStorage.getItem(currentUserLanguageKey) || getGuestLanguage();
+            }
+            return getGuestLanguage();
+        }
+
+        function updatePublicLanguageMenu(language) {
+            document.querySelectorAll('.public-language-item').forEach(item => {
+                item.classList.toggle('active', item.dataset.language === language);
+            });
+        }
+
+        function normalizeText(text) {
+            return String(text || '').replace(/\s+/g, ' ').trim();
+        }
+
+        function translateTextValue(text, language) {
+            const normalized = normalizeText(text);
+            if (!normalized) return text;
+            const dictionary = language === 'en' ? APP_TEXT_TRANSLATIONS : APP_TEXT_TRANSLATIONS_REVERSED;
+            return dictionary[normalized] || text;
+        }
+
+        function translateAttributeValue(value, language, attrName) {
+            if (!value) return value;
+            const dictionary = language === 'en'
+                ? APP_ATTRIBUTE_TRANSLATIONS[attrName]
+                : APP_ATTRIBUTE_TRANSLATIONS_REVERSED[attrName];
+            return (dictionary && dictionary[value]) || value;
+        }
+
+        function applyTextTranslations(root = document) {
+            const language = getCurrentLanguage();
+            const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+                acceptNode(node) {
+                    if (!node.nodeValue || !normalizeText(node.nodeValue)) return NodeFilter.FILTER_REJECT;
+                    const parent = node.parentElement;
+                    if (!parent) return NodeFilter.FILTER_REJECT;
+                    if (parent.closest('[data-no-i18n]')) return NodeFilter.FILTER_REJECT;
+                    if (['SCRIPT', 'STYLE', 'TEXTAREA', 'OPTION'].includes(parent.tagName)) return NodeFilter.FILTER_REJECT;
+                    return NodeFilter.FILTER_ACCEPT;
+                }
+            });
+
+            const nodes = [];
+            while (walker.nextNode()) nodes.push(walker.currentNode);
+            nodes.forEach(node => {
+                const translated = translateTextValue(node.nodeValue, language);
+                if (translated !== node.nodeValue) {
+                    node.nodeValue = translated;
+                }
+            });
+        }
+
+        function applyAttributeTranslations(root = document) {
+            const language = getCurrentLanguage();
+            root.querySelectorAll('[placeholder],[title],[aria-label]').forEach(el => {
+                ['placeholder', 'title', 'aria-label'].forEach(attr => {
+                    if (!el.hasAttribute(attr)) return;
+                    const currentValue = el.getAttribute(attr);
+                    const translated = translateAttributeValue(currentValue, language, attr);
+                    if (translated !== currentValue) {
+                        el.setAttribute(attr, translated);
+                    }
+                });
+            });
+            document.title = translateTextValue(document.title, language);
+        }
+
+        function applyAppTranslations(root = document) {
+            applyTextTranslations(root);
+            applyAttributeTranslations(root);
+            document.documentElement.lang = getCurrentLanguage();
+            updatePublicLanguageMenu(getCurrentLanguage());
+        }
+
+        function setAppLanguage(language) {
+            const normalizedLanguage = language === 'en' ? 'en' : 'vi';
+            const currentUserLanguageKey = getCurrentUserLanguageKey();
+            if (currentUserLanguageKey) {
+                localStorage.setItem(currentUserLanguageKey, normalizedLanguage);
+            } else {
+                setGuestLanguage(normalizedLanguage);
+            }
+            applyAppTranslations(document);
+            window.dispatchEvent(new CustomEvent('languagechange', {
+                detail: { language: getCurrentLanguage() }
+            }));
+        }
+
+        function bindLanguageToAuthenticatedUser(user) {
+            const userIdentifier = user && (user.id || user.username || user.email);
+            if (!userIdentifier) return;
+
+            const userLanguageKey = buildUserLanguageStorageKey(userIdentifier);
+            const existingLanguage = localStorage.getItem(userLanguageKey);
+            if (!existingLanguage) {
+                localStorage.setItem(userLanguageKey, getGuestLanguage());
+            }
+            setCurrentUserLanguageKey(userIdentifier);
+        }
+
+        window.applyAppTranslations = applyAppTranslations;
+        window.getAppLanguage = getCurrentLanguage;
+        window.setAppLanguage = setAppLanguage;
+        window.translateAppText = function (text) {
+            return translateTextValue(text, getCurrentLanguage());
+        };
+
+        /* ---- User dropdown ---- */
+        function toggleUserMenu(e) {
+            e.stopPropagation();
+            const publicWrap = document.getElementById('publicLanguageWrap');
+            if (publicWrap) publicWrap.classList.remove('open');
+            document.getElementById('userMenuContainer').classList.toggle('open');
+        }
+
+        function togglePublicLanguageMenu(e) {
+            e.stopPropagation();
+            const userWrap = document.getElementById('userMenuContainer');
+            if (userWrap) userWrap.classList.remove('open');
+            document.getElementById('publicLanguageWrap').classList.toggle('open');
+        }
+
+        function choosePublicLanguage(language) {
+            setAppLanguage(language);
+            const wrap = document.getElementById('publicLanguageWrap');
+            if (wrap) wrap.classList.remove('open');
+            closeMobileMenu();
+        }
+
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function() {
+            const wrap = document.getElementById('userMenuContainer');
+            if (wrap) wrap.classList.remove('open');
+            const publicWrap = document.getElementById('publicLanguageWrap');
+            if (publicWrap) publicWrap.classList.remove('open');
+        });
+
+        /* ---- Mobile nav panel ---- */
+        const MOBILE_DRAWER_MEDIA_QUERY = '(max-width: 991.98px)';
+
+        function isMobileDrawerViewport() {
+            return window.matchMedia(MOBILE_DRAWER_MEDIA_QUERY).matches;
+        }
+
+        function setMobileMenuState(isOpen) {
+            const drawer = document.getElementById('mobileDrawer');
+            const overlay = document.getElementById('mobileNavOverlay');
+            const toggleButton = document.getElementById('mobileMenuToggle');
+
+            if (!drawer || !overlay || !toggleButton) return;
+
+            const shouldOpen = Boolean(isOpen) && isMobileDrawerViewport();
+            drawer.classList.toggle('is-open', shouldOpen);
+            drawer.setAttribute('aria-hidden', shouldOpen ? 'false' : 'true');
+            overlay.classList.toggle('is-visible', shouldOpen);
+            overlay.hidden = !shouldOpen;
+            toggleButton.setAttribute('aria-expanded', shouldOpen ? 'true' : 'false');
+            document.body.classList.toggle('mobile-nav-open', shouldOpen);
+
+            const userWrap = document.getElementById('userMenuContainer');
+            if (userWrap) userWrap.classList.remove('open');
+            const publicWrap = document.getElementById('publicLanguageWrap');
+            if (publicWrap) publicWrap.classList.remove('open');
+        }
+
+        function closeMobileMenu() {
+            setMobileMenuState(false);
+        }
+
+        function toggleMobileMenu(event) {
+            if (event) event.stopPropagation();
+            const drawer = document.getElementById('mobileDrawer');
+            if (!drawer) return;
+            setMobileMenuState(!drawer.classList.contains('is-open'));
+        }
+
+        let pendingProtectedAction = null;
+
+        async function getCurrentAuthenticatedUser() {
+            const token = localStorage.getItem('user_access_token');
+            if (!token) {
+                return null;
+            }
+
+            try {
+                const response = await fetch(API_BASE_URL + '/api/auth/me', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+
+                if (!response.ok) {
+                    localStorage.removeItem('user_access_token');
+                    localStorage.removeItem('refresh_token');
+                    return null;
+                }
+
+                const data = await response.json();
+                if (!data.success || !data.user) {
+                    localStorage.removeItem('user_access_token');
+                    localStorage.removeItem('refresh_token');
+                    return null;
+                }
+
+                return data.user;
+            } catch (error) {
+                console.error('Auth lookup error:', error);
+                return null;
+            }
+        }
+
+        /* ---- Auth: check token and update header UI ---- */
+        async function checkAuth() {
+            const authBtn = document.getElementById('authBtnContainer');
+            const userMenu = document.getElementById('userMenuContainer');
+            const mobileAuthBtn = document.getElementById('mobileHeaderAuthBtn');
+            const mobileDashboardBtn = document.getElementById('mobileHeaderDashboardBtn');
+            const mobileUserSection = document.getElementById('mobileDrawerUserSection');
+            const user = await getCurrentAuthenticatedUser();
+            if (!user) {
+                setCurrentUserLanguageKey(null);
+                if (userMenu) userMenu.style.display = 'none';
+                if (authBtn) authBtn.style.display = 'block';
+                if (mobileDashboardBtn) mobileDashboardBtn.style.display = 'none';
+                if (mobileAuthBtn) mobileAuthBtn.style.display = 'inline-flex';
+                if (mobileUserSection) mobileUserSection.style.display = 'none';
+                applyAppTranslations(document);
+                return;
+            }
+
+            bindLanguageToAuthenticatedUser(user);
+            if (authBtn) authBtn.style.display = 'none';
+            if (userMenu) userMenu.style.display = 'flex';
+            if (mobileAuthBtn) mobileAuthBtn.style.display = 'none';
+            if (mobileDashboardBtn) mobileDashboardBtn.style.display = 'inline-flex';
+            if (mobileUserSection) mobileUserSection.style.display = 'block';
+            applyAppTranslations(document);
+        }
+
+        /* ---- User Auth Guard (for protected pages) ---- */
+        async function requireUserAuth() {
+            const user = await getCurrentAuthenticatedUser();
+            if (!user) {
+                window.location.href = '/auth';
+                return false;
+            }
+
+            if (user.is_admin) {
+                alert('Admin accounts cannot access user features. Please use the admin panel.');
+                window.location.href = '/admin';
+                return false;
+            }
+
+            if (user.is_locked) {
+                alert('Your account has been locked. Please contact support.');
+                localStorage.removeItem('user_access_token');
+                localStorage.removeItem('refresh_token');
+                window.location.href = '/auth';
+                return false;
+            }
+
+            return true;
+        }
+
+        async function ensureAuthForProtectedAction(options = {}) {
+            const { onSuccess = null, mode = 'login' } = options;
+            const user = await getCurrentAuthenticatedUser();
+            if (user) {
+                return true;
+            }
+
+            pendingProtectedAction = typeof onSuccess === 'function' ? onSuccess : null;
+
+            if (typeof window.openAuthModal === 'function') {
+                window.openAuthModal(mode);
+            } else {
+                window.location.href = '/auth';
+            }
+
+            return false;
+        }
+
+        function consumePendingProtectedAction() {
+            const action = pendingProtectedAction;
+            pendingProtectedAction = null;
+            if (typeof action === 'function') {
+                action();
+            }
+        }
+
+        function clearPendingProtectedAction() {
+            pendingProtectedAction = null;
+        }
+
+        window.getCurrentAuthenticatedUser = getCurrentAuthenticatedUser;
+        window.checkAuth = checkAuth;
+        window.ensureAuthForProtectedAction = ensureAuthForProtectedAction;
+        window.consumePendingProtectedAction = consumePendingProtectedAction;
+        window.clearPendingProtectedAction = clearPendingProtectedAction;
+
+        /* ---- Logout ---- */
+        function logout() {
+            closeMobileMenu();
+            localStorage.removeItem('user_access_token');
+            localStorage.removeItem('refresh_token');
+            setCurrentUserLanguageKey(null);
+            setGuestLanguage('vi');
+            window.location.href = '/';
+        }
+
+        function markUiReady() {
+            document.body.classList.add('ui-ready');
+        }
+
+        document.addEventListener('DOMContentLoaded', async function () {
+            const userDropdownMenu = document.querySelector('.user-dropdown-menu');
+
+            if (userDropdownMenu) {
+                userDropdownMenu.addEventListener('click', function (event) {
+                    event.stopPropagation();
+                });
+            }
+
+            const publicLanguageMenu = document.querySelector('.public-language-menu');
+            if (publicLanguageMenu) {
+                publicLanguageMenu.addEventListener('click', function (event) {
+                    event.stopPropagation();
+                });
+            }
+
+            const mobileDrawer = document.getElementById('mobileDrawer');
+            if (mobileDrawer) {
+                mobileDrawer.addEventListener('click', function (event) {
+                    event.stopPropagation();
+                });
+            }
+
+            document.querySelectorAll('[data-mobile-drawer-close]').forEach(function (element) {
+                element.addEventListener('click', function () {
+                    closeMobileMenu();
+                });
+            });
+
+            document.addEventListener('keydown', function (event) {
+                if (event.key === 'Escape') {
+                    closeMobileMenu();
+                }
+            });
+
+            window.addEventListener('resize', function () {
+                if (!isMobileDrawerViewport()) {
+                    closeMobileMenu();
+                }
+            });
+
+            applyAppTranslations(document);
+            await checkAuth();
+
+            const observer = new MutationObserver(function (mutations) {
+                mutations.forEach(function (mutation) {
+                    mutation.addedNodes.forEach(function (node) {
+                        if (node.nodeType === Node.ELEMENT_NODE) {
+                            applyAppTranslations(node);
+                        }
+                    });
+                });
+            });
+
+            observer.observe(document.body, { childList: true, subtree: true });
+            markUiReady();
+        });
+    </script>
+    <script src="{{ url_for('static', filename='js/auth-ui.js') }}"></script>
+
+    {% block extra_js %}{% endblock %}
+
+</body>
+</html>

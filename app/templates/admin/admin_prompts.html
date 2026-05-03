@@ -1,0 +1,291 @@
+{% extends "admin/admin_base.html" %}
+
+{% block title %}Prompts{% endblock %}
+{% block page_eyebrow %}Prompt moderation{% endblock %}
+{% block page_title %}Prompts{% endblock %}
+{% block page_subtitle %}Rà soát toàn bộ prompt, xem chi tiết nội dung và xóa dữ liệu không còn cần thiết mà không thay đổi backend hiện tại.{% endblock %}
+{% block page_actions %}
+<div class="panel-actions">
+    <button class="btn btn-admin-secondary" onclick="loadPrompts(currentPage)">
+        <i class="bi bi-arrow-repeat"></i> Tải lại
+    </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="admin-page-grid">
+    <section class="admin-toolbar">
+        <div class="panel-header" style="margin-bottom: 20px;">
+            <div class="panel-title-wrap">
+                <div class="panel-title-icon"><i class="bi bi-sliders"></i></div>
+                <div>
+                    <div class="panel-eyebrow">Filter prompts</div>
+                    <h2 class="panel-title">Bộ lọc prompt</h2>
+                    <p class="panel-subtitle">Lọc nhanh theo người dùng, loại prompt và mốc thời gian tạo.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="toolbar-grid">
+            <div class="toolbar-col-3">
+                <label class="toolbar-label" for="userIdFilter">User ID</label>
+                <input type="number" class="form-control" id="userIdFilter" placeholder="Ví dụ: 12">
+            </div>
+            <div class="toolbar-col-3">
+                <label class="toolbar-label" for="sourceTypeFilter">Source type</label>
+                <select class="form-select" id="sourceTypeFilter">
+                    <option value="">Tất cả loại</option>
+                    <option value="text">Text prompts</option>
+                    <option value="video">Video prompts</option>
+                </select>
+            </div>
+            <div class="toolbar-col-2">
+                <label class="toolbar-label" for="startDateFilter">Từ ngày</label>
+                <input type="date" class="form-control" id="startDateFilter">
+            </div>
+            <div class="toolbar-col-2">
+                <label class="toolbar-label" for="endDateFilter">Đến ngày</label>
+                <input type="date" class="form-control" id="endDateFilter">
+            </div>
+            <div class="toolbar-col-2">
+                <label class="toolbar-label">&nbsp;</label>
+                <button class="btn btn-admin w-100" onclick="loadPrompts(1)">
+                    <i class="bi bi-search"></i> Tìm kiếm
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <section class="admin-table-shell">
+        <div class="admin-table-header">
+            <div>
+                <div class="panel-eyebrow">Prompt library</div>
+                <h2 class="panel-title">Toàn bộ prompt</h2>
+            </div>
+            <div class="pagination-info" id="paginationInfo">Đang tải dữ liệu...</div>
+        </div>
+
+        <div class="admin-table-scroller">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>User</th>
+                        <th>Username</th>
+                        <th>Original prompt</th>
+                        <th>Type</th>
+                        <th>Created</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="promptsTableBody"></tbody>
+            </table>
+        </div>
+
+        <div class="pagination-shell">
+            <ul class="pagination" id="pagination"></ul>
+        </div>
+    </section>
+</div>
+
+<div class="modal fade" id="promptModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content bg-dark text-light">
+            <div class="modal-header border-secondary">
+                <h5 class="modal-title">Chi tiết prompt</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button>
+            </div>
+            <div class="modal-body" id="promptModalBody"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let currentPage = 1;
+    const perPage = 20;
+    const promptModal = new bootstrap.Modal(document.getElementById('promptModal'));
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadPrompts();
+    });
+
+    async function loadPrompts(page = 1) {
+        currentPage = page;
+        const tbody = document.getElementById('promptsTableBody');
+        LoadingState.table(tbody, 7);
+
+        try {
+            const params = {
+                page: currentPage,
+                per_page: perPage
+            };
+
+            const userId = document.getElementById('userIdFilter').value;
+            const sourceType = document.getElementById('sourceTypeFilter').value;
+            const startDate = document.getElementById('startDateFilter').value;
+            const endDate = document.getElementById('endDateFilter').value;
+
+            if (userId) params.user_id = userId;
+            if (sourceType) params.source_type = sourceType;
+            if (startDate) params.start_date = startDate;
+            if (endDate) params.end_date = endDate;
+
+            const data = await api.get('/prompts', params);
+            if (!data.success) {
+                throw new Error(data.error || 'Không thể tải danh sách prompt');
+            }
+
+            renderPrompts(data.prompts || []);
+            PaginationRenderer.render(document.getElementById('pagination'), data.pagination, loadPrompts);
+            PaginationRenderer.renderInfo(document.getElementById('paginationInfo'), data.pagination, 'prompt');
+        } catch (error) {
+            console.error('Error loading prompts:', error);
+            EmptyState.table(tbody, 7, 'Không thể tải prompt', error.message, 'bi-exclamation-octagon');
+            toast.error(error.message || 'Không thể tải prompt');
+        }
+    }
+
+    function renderPrompts(prompts) {
+        const tbody = document.getElementById('promptsTableBody');
+
+        if (!prompts.length) {
+            EmptyState.table(tbody, 7, 'Không có prompt phù hợp', 'Thử điều chỉnh bộ lọc thời gian hoặc loại prompt.', 'bi-chat-square-text');
+            return;
+        }
+
+        tbody.innerHTML = prompts.map((prompt) => `
+            <tr>
+                <td><span class="code-pill">#${prompt.id}</span></td>
+                <td><span class="code-pill">#${prompt.user_id}</span></td>
+                <td>
+                    <div class="identity-cell">
+                        <span class="identity-avatar">${(prompt.user?.username || 'N').charAt(0).toUpperCase()}</span>
+                        <div>
+                            <div class="identity-title">${prompt.user ? prompt.user.username : 'N/A'}</div>
+                            <div class="identity-meta">${prompt.user ? prompt.user.email || 'User account' : 'Unknown user'}</div>
+                        </div>
+                    </div>
+                </td>
+                <td>
+                    <div class="identity-title" style="max-width: 420px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                        ${escapeHtml(prompt.original_prompt)}
+                    </div>
+                </td>
+                <td>${prompt.source_type === 'text' ? '<span class="status-badge status-text">Text</span>' : '<span class="status-badge status-video">Video</span>'}</td>
+                <td class="inline-muted">${prompt.created_at ? prompt.created_at.substring(0, 10) : 'N/A'}</td>
+                <td>
+                    <div class="table-actions">
+                        <button class="btn btn-sm btn-info" onclick="viewPrompt(${prompt.id})">
+                            <i class="bi bi-eye"></i> Xem
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger" onclick="deletePrompt(${prompt.id}, '${(prompt.user?.username || 'Unknown').replace(/'/g, "\\'")}')">
+                            <i class="bi bi-trash"></i> Xóa
+                        </button>
+                    </div>
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    async function viewPrompt(promptId) {
+        const modalBody = document.getElementById('promptModalBody');
+        modalBody.innerHTML = `
+            <div class="loading-state">
+                <div class="spinner"></div>
+                <div style="margin-top:12px;">Đang tải chi tiết prompt...</div>
+            </div>
+        `;
+        promptModal.show();
+
+        try {
+            const response = await api.request(`/prompts/${promptId}`);
+            const data = await response.json();
+
+            if (!data.success) {
+                throw new Error(data.error || 'Không thể tải chi tiết prompt');
+            }
+
+            const prompt = data.prompt;
+            modalBody.innerHTML = `
+                <div class="admin-page-grid" style="gap:16px;">
+                    <div class="admin-panel" style="padding:16px;">
+                        <div class="panel-eyebrow">Prompt details</div>
+                        <div class="panel-subtitle" style="margin-top:0;">
+                            Prompt #${prompt.id} của ${prompt.user ? prompt.user.username : 'N/A'}
+                        </div>
+                    </div>
+                    <div class="admin-panel" style="padding:18px;">
+                        <div class="toolbar-grid">
+                            <div class="toolbar-col-6">
+                                <div class="toolbar-label">Nguồn dữ liệu</div>
+                                ${prompt.source_type === 'text' ? '<span class="status-badge status-text">Text prompt</span>' : '<span class="status-badge status-video">Video prompt</span>'}
+                            </div>
+                            <div class="toolbar-col-6">
+                                <div class="toolbar-label">Related videos</div>
+                                <span class="status-badge status-processing">${prompt.videos_count || 0} videos</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="admin-panel">
+                        <div class="toolbar-label">Original prompt</div>
+                        <div class="form-control" style="min-height:140px; white-space:pre-wrap;">${escapeHtml(prompt.original_prompt)}</div>
+                    </div>
+                    ${prompt.optimized_prompt ? `
+                        <div class="admin-panel">
+                            <div class="toolbar-label">Optimized prompt</div>
+                            <div class="form-control" style="min-height:140px; white-space:pre-wrap;">${escapeHtml(prompt.optimized_prompt)}</div>
+                        </div>
+                    ` : ''}
+                    ${prompt.suggestions && prompt.suggestions.length ? `
+                        <div class="admin-panel">
+                            <div class="toolbar-label">Suggestions</div>
+                            <ul style="margin:0; padding-left:18px; color:var(--text-secondary); line-height:1.8;">
+                                ${prompt.suggestions.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}
+                            </ul>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        } catch (error) {
+            console.error('Error loading prompt details:', error);
+            modalBody.innerHTML = `
+                <div class="empty-state">
+                    <div class="empty-state-icon"><i class="bi bi-exclamation-octagon"></i></div>
+                    <div class="empty-state-title">Không thể tải chi tiết prompt</div>
+                    <div class="empty-state-description">${error.message}</div>
+                </div>
+            `;
+        }
+    }
+
+    async function deletePrompt(promptId, username) {
+        confirmModal.show({
+            title: 'Xóa prompt',
+            message: `Bạn sắp xóa prompt <strong>#${promptId}</strong> của <strong>${username}</strong> cùng toàn bộ video liên quan. Hành động này không thể hoàn tác.`,
+            confirmText: 'Xóa prompt',
+            confirmClass: 'btn-outline-danger',
+            onConfirm: async () => {
+                try {
+                    const data = await api.delete(`/prompts/${promptId}`);
+                    if (!data.success) {
+                        throw new Error(data.message || data.error || 'Không thể xóa prompt');
+                    }
+                    toast.success(`Đã xóa prompt #${promptId}. Videos bị xóa: ${data.videos_deleted || 0}`);
+                    loadPrompts(currentPage);
+                } catch (error) {
+                    console.error('Error deleting prompt:', error);
+                    toast.error(error.message || 'Không thể xóa prompt');
+                }
+            }
+        });
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text || '';
+        return div.innerHTML;
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,298 @@
+{% extends "admin/admin_base.html" %}
+
+{% block title %}Tổng quan{% endblock %}
+{% block page_eyebrow %}Tổng quan{% endblock %}
+{% block page_title %}Quản trị{% endblock %}
+{% block page_subtitle %}Người dùng, prompt và video trên một màn hình.{% endblock %}
+{% block page_actions %}
+<div class="panel-actions">
+    <button class="btn btn-admin-secondary" id="refreshStatsBtn" onclick="refreshStats()">
+        <i class="bi bi-arrow-clockwise"></i>
+        <span>Làm mới dữ liệu</span>
+    </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="admin-page-grid dashboard-grid dashboard-grid-refined">
+    <section class="dashboard-overview">
+        <article class="dashboard-overview-main">
+            <div class="dashboard-overview-copy">
+                <div class="dashboard-section-kicker">Hôm nay</div>
+                <h2 class="dashboard-overview-title">Tình hình hệ thống</h2>
+                <p class="dashboard-overview-subtitle">Theo dõi nhanh các chỉ số chính và trạng thái vận hành.</p>
+            </div>
+
+            <div class="dashboard-stats-grid">
+                <div class="dashboard-stat-card dashboard-stat-card-primary">
+                    <div class="dashboard-stat-top">
+                        <span class="dashboard-stat-label">Người dùng</span>
+                        <span class="dashboard-stat-icon"><i class="bi bi-people-fill"></i></span>
+                    </div>
+                    <strong class="dashboard-stat-value" id="totalUsers">{{ stats.users.total if stats else 0 }}</strong>
+                    <div class="dashboard-stat-meta">
+                        <span>Hoạt động</span>
+                        <strong id="activeUsers">{{ stats.users.active if stats else 0 }}</strong>
+                    </div>
+                </div>
+
+                <div class="dashboard-stat-card">
+                    <div class="dashboard-stat-top">
+                        <span class="dashboard-stat-label">Prompt</span>
+                        <span class="dashboard-stat-icon"><i class="bi bi-chat-square-text-fill"></i></span>
+                    </div>
+                    <strong class="dashboard-stat-value" id="totalPrompts">{{ stats.prompts.total if stats else 0 }}</strong>
+                    <div class="dashboard-stat-meta">
+                        <span>Tổng nội dung</span>
+                        <strong id="dashboardPrompts">{{ stats.prompts.total if stats else 0 }}</strong>
+                    </div>
+                </div>
+
+                <div class="dashboard-stat-card">
+                    <div class="dashboard-stat-top">
+                        <span class="dashboard-stat-label">Video</span>
+                        <span class="dashboard-stat-icon"><i class="bi bi-collection-play-fill"></i></span>
+                    </div>
+                    <strong class="dashboard-stat-value" id="totalVideos">{{ stats.videos.total if stats else 0 }}</strong>
+                    <div class="dashboard-stat-meta">
+                        <span>Hoàn thành</span>
+                        <strong id="dashboardCompletedVideos">{{ stats.videos.completed if stats else 0 }}</strong>
+                    </div>
+                </div>
+
+                <div class="dashboard-stat-card">
+                    <div class="dashboard-stat-top">
+                        <span class="dashboard-stat-label">Bị khóa</span>
+                        <span class="dashboard-stat-icon"><i class="bi bi-person-lock"></i></span>
+                    </div>
+                    <strong class="dashboard-stat-value" id="lockedUsers">{{ stats.users.locked if stats else 0 }}</strong>
+                    <div class="dashboard-stat-meta">
+                        <span>Cần xử lý</span>
+                        <strong>{{ stats.users.locked if stats else 0 }}</strong>
+                    </div>
+                </div>
+            </div>
+        </article>
+
+        <aside class="dashboard-status-panel">
+            <div class="dashboard-status-head">
+                <div>
+                    <div class="dashboard-section-kicker">Vận hành</div>
+                    <h3 class="dashboard-status-title">Trạng thái video</h3>
+                </div>
+            </div>
+
+            <div class="dashboard-status-list">
+                <div class="dashboard-status-item">
+                    <div class="dashboard-status-info">
+                        <span class="dashboard-status-dot pending"></span>
+                        <span>Chờ xử lý</span>
+                    </div>
+                    <strong id="pendingVideos">{{ stats.videos.pending if stats else 0 }}</strong>
+                </div>
+                <div class="dashboard-status-item">
+                    <div class="dashboard-status-info">
+                        <span class="dashboard-status-dot processing"></span>
+                        <span>Đang xử lý</span>
+                    </div>
+                    <strong id="processingVideos">{{ stats.videos.processing if stats else 0 }}</strong>
+                </div>
+                <div class="dashboard-status-item">
+                    <div class="dashboard-status-info">
+                        <span class="dashboard-status-dot completed"></span>
+                        <span>Hoàn thành</span>
+                    </div>
+                    <strong id="completedVideos">{{ stats.videos.completed if stats else 0 }}</strong>
+                </div>
+                <div class="dashboard-status-item">
+                    <div class="dashboard-status-info">
+                        <span class="dashboard-status-dot failed"></span>
+                        <span>Thất bại</span>
+                    </div>
+                    <strong id="failedVideos">{{ stats.videos.failed if stats else 0 }}</strong>
+                </div>
+            </div>
+        </aside>
+    </section>
+
+    <section class="dashboard-data-grid">
+        <article class="admin-panel dashboard-data-panel">
+            <div class="panel-header dashboard-panel-header">
+                <div class="panel-title-wrap">
+                    <div class="panel-title-icon"><i class="bi bi-people-fill"></i></div>
+                    <div>
+                        <div class="panel-eyebrow">Người dùng</div>
+                        <h3 class="panel-title">Mới tham gia</h3>
+                    </div>
+                </div>
+                <a href="{{ url_for('admin.admin_users') }}" class="admin-link-button">
+                    Xem tất cả <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+
+            <div class="admin-table-scroller dashboard-table-scroller">
+                <table class="admin-table dashboard-table" style="min-width: 100%;">
+                    <thead>
+                        <tr>
+                            <th>Tên người dùng</th>
+                            <th>Email</th>
+                            <th>Ngày tham gia</th>
+                            <th>Trạng thái</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recentUsersTable">
+                        {% if stats and stats.users.recent %}
+                            {% for user in stats.users.recent %}
+                                <tr>
+                                    <td>
+                                        <div class="identity-cell">
+                                            <span class="identity-avatar">{{ user.username[:1] | upper }}</span>
+                                            <div>
+                                                <div class="identity-title">{{ user.username }}</div>
+                                                <div class="identity-meta">Mã người dùng #{{ user.id }}</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="inline-muted">{{ user.email }}</td>
+                                    <td class="inline-muted">{{ user.created_at[:10] if user.created_at else 'Không có' }}</td>
+                                    <td>
+                                        {% if user.is_locked %}
+                                            <span class="status-badge status-locked"><i class="bi bi-lock-fill"></i> Đã khóa</span>
+                                        {% else %}
+                                            <span class="status-badge status-active"><i class="bi bi-check-circle-fill"></i> Hoạt động</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="4">
+                                    <div class="empty-state-inline">
+                                        <div class="empty-state-icon"><i class="bi bi-people"></i></div>
+                                        <div class="empty-state-description">Chưa có người dùng.</div>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </article>
+
+        <article class="admin-panel dashboard-data-panel">
+            <div class="panel-header dashboard-panel-header">
+                <div class="panel-title-wrap">
+                    <div class="panel-title-icon"><i class="bi bi-play-circle-fill"></i></div>
+                    <div>
+                        <div class="panel-eyebrow">Video</div>
+                        <h3 class="panel-title">Mới tạo</h3>
+                    </div>
+                </div>
+                <a href="{{ url_for('admin.admin_videos') }}" class="admin-link-button">
+                    Xem tất cả <i class="bi bi-arrow-right"></i>
+                </a>
+            </div>
+
+            <div class="admin-table-scroller dashboard-table-scroller">
+                <table class="admin-table dashboard-table" style="min-width: 100%;">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Người dùng</th>
+                            <th>Trạng thái</th>
+                            <th>Ngày tạo</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recentVideosTable">
+                        {% if stats and stats.videos.recent %}
+                            {% for video in stats.videos.recent %}
+                                <tr>
+                                    <td><span class="id-badge">#{{ video.id }}</span></td>
+                                    <td class="inline-muted">Người dùng #{{ video.user_id }}</td>
+                                    <td>
+                                        {% if video.status == 'completed' %}
+                                            <span class="status-badge status-completed"><i class="bi bi-check-circle-fill"></i> Hoàn thành</span>
+                                        {% elif video.status == 'processing' %}
+                                            <span class="status-badge status-processing"><i class="bi bi-gear-wide-connected"></i> Đang xử lý</span>
+                                        {% elif video.status == 'failed' %}
+                                            <span class="status-badge status-failed"><i class="bi bi-x-circle-fill"></i> Thất bại</span>
+                                        {% else %}
+                                            <span class="status-badge status-pending"><i class="bi bi-hourglass-split"></i> Chờ xử lý</span>
+                                        {% endif %}
+                                    </td>
+                                    <td class="inline-muted">{{ video.created_at[:10] if video.created_at else 'Không có' }}</td>
+                                </tr>
+                            {% endfor %}
+                        {% else %}
+                            <tr>
+                                <td colspan="4">
+                                    <div class="empty-state-inline">
+                                        <div class="empty-state-icon"><i class="bi bi-film"></i></div>
+                                        <div class="empty-state-description">Chưa có video.</div>
+                                    </div>
+                                </td>
+                            </tr>
+                        {% endif %}
+                    </tbody>
+                </table>
+            </div>
+        </article>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    async function refreshStats() {
+        const button = document.getElementById('refreshStatsBtn');
+        const icon = button.querySelector('i');
+        button.disabled = true;
+        icon.classList.add('spin');
+
+        try {
+            const response = await api.request('/stats');
+            const data = await response.json();
+
+            if (!data.success) {
+                throw new Error(data.error || 'Không thể tải thống kê');
+            }
+
+            const stats = data.stats;
+            animateValue('totalUsers', stats.users.total);
+            animateValue('activeUsers', stats.users.active);
+            animateValue('totalPrompts', stats.prompts.total);
+            animateValue('dashboardPrompts', stats.prompts.total);
+            animateValue('totalVideos', stats.videos.total);
+            animateValue('dashboardCompletedVideos', stats.videos.completed);
+            animateValue('lockedUsers', stats.users.locked);
+            animateValue('pendingVideos', stats.videos.pending);
+            animateValue('processingVideos', stats.videos.processing);
+            animateValue('completedVideos', stats.videos.completed);
+            animateValue('failedVideos', stats.videos.failed);
+
+            toast.success('Đã cập nhật thống kê mới nhất');
+        } catch (error) {
+            console.error('Error refreshing stats:', error);
+            toast.error(error.message || 'Đã xảy ra lỗi khi làm mới thống kê');
+        } finally {
+            button.disabled = false;
+            icon.classList.remove('spin');
+        }
+    }
+
+    function animateValue(id, value) {
+        const element = document.getElementById(id);
+        if (!element) {
+            return;
+        }
+
+        if (String(element.textContent).trim() === String(value)) {
+            return;
+        }
+
+        element.classList.add('value-updated');
+        element.textContent = value;
+        setTimeout(() => element.classList.remove('value-updated'), 450);
+    }
+</script>
+{% endblock %}

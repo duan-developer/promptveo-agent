@@ -1,0 +1,997 @@
+{% extends 'base.html' %}
+{% block title %}Tạo Video AI – PromptVeo{% endblock %}
+
+{% block extra_css %}
+<style>
+/* ── Design tokens ── */
+:root {
+    --vg-accent:      #6366f1;
+    --vg-accent-dk:   #4f46e5;
+    --vg-accent-soft: rgba(99, 102, 241, 0.08);
+    --vg-purple:      #8b5cf6;
+    --vg-green:       #10b981;
+    --vg-green-soft:  rgba(16, 185, 129, 0.08);
+    --vg-amber:       #f59e0b;
+    --vg-amber-soft:  rgba(245, 158, 11, 0.08);
+    --vg-red:         #ef4444;
+    --vg-red-soft:    rgba(239, 68, 68, 0.08);
+    --vg-surface:     #ffffff;
+    --vg-bg:          #f8fafc;
+    --vg-bg2:         #f1f5f9;
+    --vg-border:      #e2e8f0;
+    --vg-border-s:    #f1f5f9;
+    --vg-text:        #0f172a;
+    --vg-text-sec:    #475569;
+    --vg-text-muted:  #94a3b8;
+    --vg-shadow-sm:   0 1px 3px rgba(0,0,0,0.06), 0 2px 8px rgba(0,0,0,0.04);
+    --vg-shadow:      0 4px 16px rgba(0,0,0,0.07), 0 1px 3px rgba(0,0,0,0.04);
+    --vg-shadow-lg:   0 8px 32px rgba(0,0,0,0.09), 0 2px 6px rgba(0,0,0,0.04);
+    --vg-r:           12px;
+    --vg-r-lg:        16px;
+}
+
+/* ── Page wrapper ── */
+.vg-page {
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 5rem;
+}
+
+/* ============================================================
+   HERO
+   ============================================================ */
+.vg-hero {
+    text-align: center;
+    margin-bottom: 2.5rem;
+}
+
+.vg-hero-title {
+    font-size: clamp(1.75rem, 4vw, 2.5rem);
+    font-weight: 800;
+    color: var(--vg-text);
+    letter-spacing: -0.02em;
+    margin: 0 0 0.6rem;
+    line-height: 1.15;
+}
+.vg-hero-sub {
+    font-size: 1rem;
+    color: var(--vg-text-muted);
+    margin: 0;
+    max-width: 480px;
+    margin-left: auto;
+    margin-right: auto;
+    line-height: 1.6;
+}
+
+/* ============================================================
+   TWO-COLUMN GRID
+   ============================================================ */
+.vg-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.5rem;
+    align-items: start;
+}
+
+/* ============================================================
+   SHARED CARD
+   ============================================================ */
+.vg-card {
+    background: var(--vg-surface);
+    border-radius: var(--vg-r-lg);
+    border: 1px solid var(--vg-border-s);
+    box-shadow: var(--vg-shadow-sm);
+    overflow: hidden;
+}
+
+/* ============================================================
+   FORM CARD
+   ============================================================ */
+.vg-form-card {
+    padding: 1.75rem;
+}
+
+/* Prompt textarea */
+.vg-prompt-wrap {
+    position: relative;
+    margin-bottom: 1.5rem;
+}
+.vg-prompt-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.6rem;
+}
+.vg-prompt-label span {
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--vg-text);
+}
+.vg-char-count {
+    font-size: 0.775rem;
+    color: var(--vg-text-muted);
+    font-variant-numeric: tabular-nums;
+}
+.vg-char-count.near-limit { color: var(--vg-amber); }
+.vg-char-count.at-limit   { color: var(--vg-red); }
+
+.vg-textarea {
+    width: 100%;
+    min-height: 150px;
+    padding: 1rem 1.1rem;
+    border: 1.5px solid var(--vg-border);
+    border-radius: var(--vg-r);
+    font-size: 0.9375rem;
+    font-family: inherit;
+    color: var(--vg-text);
+    background: var(--vg-bg);
+    resize: vertical;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s, background .15s;
+    line-height: 1.6;
+    box-sizing: border-box;
+}
+.vg-textarea::placeholder { color: var(--vg-text-muted); }
+.vg-textarea:focus {
+    border-color: var(--vg-accent);
+    box-shadow: 0 0 0 3px rgba(99,102,241,.1);
+    background: #fff;
+}
+
+/* Settings section */
+.vg-settings-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--vg-text-muted);
+    margin: 0 0 1rem;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.vg-settings-title::before {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--vg-border-s);
+}
+.vg-settings-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--vg-border-s);
+}
+
+.vg-setting-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-bottom: 0.85rem;
+}
+.vg-setting-row:last-of-type { margin-bottom: 1.25rem; }
+
+.vg-setting-label {
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--vg-text-sec);
+    width: 90px;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+/* Option chip group */
+.vg-chip-group {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    flex: 1;
+}
+
+/* .option-card kept for JS compatibility */
+.option-card {
+    padding: 5px 13px;
+    border-radius: 8px;
+    border: 1.5px solid var(--vg-border);
+    background: transparent;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--vg-text-sec);
+    cursor: pointer;
+    transition: all .15s;
+    font-family: inherit;
+    user-select: none;
+    white-space: nowrap;
+}
+.option-card:hover {
+    border-color: var(--vg-accent);
+    color: var(--vg-accent);
+    background: var(--vg-accent-soft);
+}
+.option-card.selected {
+    border-color: var(--vg-accent);
+    background: var(--vg-accent);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(99,102,241,.25);
+}
+
+/* Generate button */
+.vg-gen-btn {
+    width: 100%;
+    padding: 0.85rem 1.5rem;
+    background: linear-gradient(135deg, var(--vg-accent) 0%, var(--vg-purple) 100%);
+    color: #fff;
+    border: none;
+    border-radius: var(--vg-r);
+    font-size: 1rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: all .2s;
+    box-shadow: 0 4px 16px rgba(99,102,241,.3);
+    letter-spacing: .01em;
+}
+.vg-gen-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(99,102,241,.4);
+}
+.vg-gen-btn:active:not(:disabled) { transform: translateY(0); }
+.vg-gen-btn:disabled {
+    opacity: .7;
+    cursor: not-allowed;
+    transform: none;
+}
+.vg-gen-btn i { font-size: 1.1rem; }
+
+/* ============================================================
+   RESULT CARD
+   ============================================================ */
+.vg-result-card {
+    position: sticky;
+    top: 88px; /* below sticky navbar */
+    min-height: 380px;
+    display: flex;
+    flex-direction: column;
+}
+
+#resultsSection {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Empty state */
+.vg-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 3rem 2rem;
+    flex: 1;
+    min-height: 340px;
+}
+.vg-empty-ring {
+    width: 80px; height: 80px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--vg-accent-soft) 0%, rgba(139,92,246,.08) 100%);
+    border: 2px dashed rgba(99,102,241,.25);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2rem;
+    color: var(--vg-accent);
+    margin-bottom: 1.25rem;
+    opacity: .75;
+}
+.vg-empty-state h4 {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--vg-text);
+    margin: 0 0 0.4rem;
+}
+.vg-empty-state p {
+    font-size: 0.875rem;
+    color: var(--vg-text-muted);
+    margin: 0;
+    max-width: 220px;
+    line-height: 1.6;
+}
+
+/* ============================================================
+   LOADING STATE (injected by JS)
+   ============================================================ */
+.loading-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 3rem 2rem;
+    text-align: center;
+    min-height: 340px;
+}
+.loading-spinner {
+    width: 52px; height: 52px;
+    border: 3px solid var(--vg-border);
+    border-top-color: var(--vg-accent);
+    border-right-color: var(--vg-purple);
+    border-radius: 50%;
+    animation: vg-spin .9s linear infinite;
+    margin-bottom: 1.25rem;
+}
+@keyframes vg-spin { to { transform: rotate(360deg); } }
+.loading-text {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--vg-text);
+    margin-bottom: .4rem;
+}
+.loading-status {
+    font-size: 0.85rem;
+    color: var(--vg-text-muted);
+    margin-bottom: 1.25rem;
+}
+.progress-container { width: 100%; max-width: 260px; }
+.loading-progress {
+    margin-top: 0.6rem;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--vg-text-sec);
+}
+.progress {
+    height: 6px;
+    background: var(--vg-bg2);
+    border-radius: 50px;
+    overflow: hidden;
+}
+.progress-bar {
+    height: 100%;
+    background: linear-gradient(90deg, var(--vg-accent), var(--vg-purple));
+    border-radius: 50px;
+    transition: width .4s ease;
+}
+.progress-bar-animated { animation: none; } /* override Bootstrap */
+
+/* ============================================================
+   VIDEO RESULT (injected by JS)
+   ============================================================ */
+.video-result-wrap { padding: 1.5rem; }
+.video-success-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.975rem;
+    font-weight: 700;
+    color: var(--vg-green);
+    margin-bottom: 1rem;
+}
+.video-container {
+    border-radius: var(--vg-r);
+    overflow: hidden;
+    background: #000;
+    margin-bottom: 1rem;
+    box-shadow: var(--vg-shadow);
+}
+.video-container video {
+    width: 100%;
+    display: block;
+    max-height: 280px;
+    object-fit: contain;
+}
+.video-details {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 1.1rem;
+}
+.video-detail-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8rem;
+    color: var(--vg-text-sec);
+    padding: 6px 9px;
+    background: var(--vg-bg);
+    border-radius: 8px;
+}
+.video-detail-item i { color: var(--vg-accent); font-size: .9rem; }
+.video-detail-label { color: var(--vg-text-muted); font-size: .75rem; }
+.video-detail-value { font-weight: 600; }
+.action-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+.btn-action {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 0.5rem 0.75rem;
+    border-radius: var(--vg-r);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1.5px solid var(--vg-border);
+    background: var(--vg-surface);
+    color: var(--vg-text-sec);
+    transition: all .15s;
+    font-family: inherit;
+}
+.btn-action:hover { background: var(--vg-bg2); color: var(--vg-text); }
+.btn-download:hover { border-color: var(--vg-accent); color: var(--vg-accent); background: var(--vg-accent-soft); }
+.btn-regenerate { grid-column: span 2; background: var(--vg-bg2); }
+.btn-regenerate:hover { background: var(--vg-border); }
+
+/* Error state (injected by JS) */
+.empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 2.5rem 1.5rem;
+    min-height: 260px;
+}
+.empty-state i    { font-size: 2.5rem; margin-bottom: .85rem; }
+.empty-state h4   { font-size: 1rem; font-weight: 700; color: var(--vg-text); margin: 0 0 .4rem; }
+.empty-state p    { font-size: .875rem; color: var(--vg-text-muted); margin: 0; }
+
+/* Alert banner */
+#alertContainer { margin-bottom: 1rem; }
+.alert-custom {
+    border: none;
+    border-radius: var(--vg-r);
+    font-size: .875rem;
+    font-weight: 500;
+    padding: .7rem 1rem;
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+@media (max-width: 860px) {
+    .vg-grid { grid-template-columns: 1fr; }
+    .vg-result-card { position: static; }
+}
+@media (max-width: 600px) {
+    .vg-page { padding: 1.5rem 1rem 3.5rem; }
+    .vg-form-card { padding: 1.25rem; }
+    .vg-setting-row { flex-wrap: wrap; gap: .5rem; }
+    .vg-setting-label { width: auto; min-width: 70px; }
+    .vg-hero-title { font-size: 1.6rem; }
+    .action-buttons { grid-template-columns: 1fr 1fr; }
+}
+</style>
+{% endblock %}
+
+
+{% block content %}
+<div class="vg-page">
+
+    <!-- Alert container (shown by JS) -->
+    <div id="alertContainer"></div>
+
+    <!-- ── Hero ── -->
+    <div class="vg-hero">
+       
+        <h1 class="vg-hero-title">Tạo Video AI</h1>
+        <p class="vg-hero-sub">Sử dụng prompt đã tối ưu để tạo video chuyên nghiệp chỉ trong vài phút.</p>
+    </div>
+
+    <!-- ── Two-column grid ── -->
+    <div class="vg-grid">
+
+        <!-- ── Form card (left) ── -->
+        <div class="vg-card vg-form-card">
+            <form id="videoForm">
+
+                <!-- Prompt textarea -->
+                <div class="vg-prompt-wrap">
+                    <div class="vg-prompt-label">
+                        <span>Mô tả video của bạn</span>
+                        <span class="vg-char-count" id="charCount">0 / 500</span>
+                    </div>
+                    <textarea
+                        id="promptInput"
+                        class="vg-textarea"
+                        maxlength="500"
+                        placeholder="Ví dụ: Một người đàn ông đi bộ trên phố Tokyo vào ban đêm, ánh đèn neon phản chiếu trên mặt đường ướt…"
+                        rows="6"
+                    ></textarea>
+                </div>
+
+                <!-- Settings -->
+                <p class="vg-settings-title">Cài đặt</p>
+
+                <!-- Aspect Ratio -->
+                <div class="vg-setting-row">
+                    <span class="vg-setting-label">Tỉ lệ</span>
+                    <div class="vg-chip-group">
+                        <button type="button" class="option-card selected" data-value="16:9">16:9</button>
+                        <button type="button" class="option-card" data-value="9:16">9:16</button>
+                        <button type="button" class="option-card" data-value="1:1">1:1</button>
+                        <button type="button" class="option-card" data-value="4:3">4:3</button>
+                    </div>
+                    <input type="hidden" id="aspectRatio" value="16:9">
+                </div>
+
+                <!-- Model / cost badge — locked to cheap mode -->
+                <div class="vg-setting-row">
+                    <span class="vg-setting-label">Model / chi phí</span>
+                    <span class="option-card selected" style="cursor:not-allowed;opacity:.85;gap:6px;"
+                          title="Hệ thống tự chọn model Leonardo rẻ nhất">
+                        <i class="bi bi-lock-fill" style="font-size:.7rem;"></i>
+                         &nbsp;·&nbsp; 6s &nbsp;·&nbsp; 720p
+                    </span>
+                </div>
+
+                <!-- Generate button -->
+                <button type="submit" id="generateBtn" class="vg-gen-btn">
+                    <i class="bi bi-play-circle-fill"></i>
+                    Tạo Video
+                </button>
+
+            </form>
+        </div>
+
+        <!-- ── Result card (right) ── -->
+        <div class="vg-card vg-result-card">
+            <div id="resultsSection" style="flex:1;display:flex;flex-direction:column;">
+                <div id="resultsContent" style="flex:1;display:flex;flex-direction:column;">
+                    <!-- Empty state shown until generation starts -->
+                    <div class="vg-empty-state">
+                        <div class="vg-empty-ring">
+                            <i class="bi bi-camera-video"></i>
+                        </div>
+                        <h4>Video của bạn sẽ hiển thị ở đây</h4>
+                        <p>Nhập mô tả và nhấn "Tạo Video" để bắt đầu</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- /.vg-grid -->
+
+</div><!-- /.vg-page -->
+{% endblock %}
+
+
+{% block extra_js %}
+<script>
+    const VG_I18N = {
+        vi: {
+            noAccessToken: 'No access token found',
+            loginToCreate: 'Vui lòng đăng nhập để tạo video',
+            enterPrompt: 'Vui lòng nhập mô tả video',
+            submitting: 'Đang gửi yêu cầu…',
+            failedToStart: 'Không thể khởi động quá trình tạo video',
+            loadingTitle: 'Đang tạo video của bạn…',
+            loadingInit: 'Đang khởi tạo…',
+            loadingPending: 'Yêu cầu đang chờ xử lý…',
+            loadingProcessing: 'AI đang tạo video của bạn…',
+            failedGeneric: 'Tạo video thất bại. Vui lòng thử lại.',
+            missingUrl: 'URL video không khả dụng',
+            createSuccess: 'Tạo video thành công!',
+            unsupportedVideo: 'Trình duyệt không hỗ trợ thẻ video.',
+            aspectRatio: 'Tỉ lệ',
+            duration: 'Thời lượng',
+            resolution: 'Độ phân giải',
+            seconds6: '6 giây',
+            download: 'Tải xuống',
+            share: 'Chia sẻ',
+            saveLibrary: 'Lưu vào thư viện',
+            regenerate: 'Tạo lại',
+            failedTitle: 'Tạo thất bại',
+            tryAgain: 'Thử Lại',
+            createAnother: 'Tạo Video Khác',
+            createVideo: 'Tạo Video',
+            downloadStarted: 'Bắt đầu tải xuống!',
+            shareTitle: 'Video AI của tôi!',
+            shareText: 'Được tạo với PromptVeo',
+            copiedLink: 'Đã sao chép link vào clipboard!',
+            savedLibrary: 'Đã lưu video vào thư viện!',
+            readyNewVideo: 'Sẵn sàng tạo video mới',
+            clickCreateToStart: 'Nhấn "Tạo Video" để bắt đầu',
+            errorPrefix: 'Lỗi'
+        },
+        en: {
+            noAccessToken: 'No access token found',
+            loginToCreate: 'Please sign in to create a video',
+            enterPrompt: 'Please enter a video description',
+            submitting: 'Submitting request...',
+            failedToStart: 'Unable to start the video generation process',
+            loadingTitle: 'Creating your video...',
+            loadingInit: 'Initializing...',
+            loadingPending: 'Your request is waiting to be processed...',
+            loadingProcessing: 'AI is creating your video...',
+            failedGeneric: 'Video creation failed. Please try again.',
+            missingUrl: 'Video URL is unavailable',
+            createSuccess: 'Video created successfully!',
+            unsupportedVideo: 'Your browser does not support the video tag.',
+            aspectRatio: 'Aspect ratio',
+            duration: 'Duration',
+            resolution: 'Resolution',
+            seconds6: '6 seconds',
+            download: 'Download',
+            share: 'Share',
+            saveLibrary: 'Save to library',
+            regenerate: 'Regenerate',
+            failedTitle: 'Generation failed',
+            tryAgain: 'Try Again',
+            createAnother: 'Create Another Video',
+            createVideo: 'Create Video',
+            downloadStarted: 'Download started!',
+            shareTitle: 'My AI video!',
+            shareText: 'Created with PromptVeo',
+            copiedLink: 'Link copied to clipboard!',
+            savedLibrary: 'Video saved to library!',
+            readyNewVideo: 'Ready to create a new video',
+            clickCreateToStart: 'Click "Create Video" to start',
+            errorPrefix: 'Error'
+        }
+    };
+
+    function t(key) {
+        const lang = window.getAppLanguage ? window.getAppLanguage() : 'vi';
+        return (VG_I18N[lang] && VG_I18N[lang][key]) || VG_I18N.vi[key] || key;
+    }
+
+    let accessToken = localStorage.getItem('user_access_token');
+
+    let pollTimer = null;
+    let currentVideoId = null;
+    // Guards a single in-flight generate request. Once set, the submit handler
+    // returns immediately — prevents double-clicks and programmatic re-fires.
+    let isSubmitting = false;
+
+    const videoForm      = document.getElementById('videoForm');
+    const promptInput    = document.getElementById('promptInput');
+    const generateBtn    = document.getElementById('generateBtn');
+    const resultsContent = document.getElementById('resultsContent');
+    const alertContainer = document.getElementById('alertContainer');
+
+    /* ── Option card selection ───────────────────────────────
+       Each chip group's parent div must have the hidden input
+       as its nextElementSibling — preserved from original.   */
+    document.querySelectorAll('.option-card').forEach(card => {
+        card.addEventListener('click', function () {
+            const group = this.parentElement;
+            group.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected'));
+            this.classList.add('selected');
+            const input = group.nextElementSibling;
+            if (input) input.value = this.dataset.value;
+        });
+    });
+
+    /* ── Character counter ───────────────────────────────── */
+    const charCountEl = document.getElementById('charCount');
+    promptInput.addEventListener('input', () => {
+        const len = promptInput.value.length;
+        charCountEl.textContent = len + ' / 500';
+        charCountEl.className = 'vg-char-count' +
+            (len >= 500 ? ' at-limit' : len >= 420 ? ' near-limit' : '');
+    });
+
+    /* ── Alert helper ────────────────────────────────────── */
+    function showAlert(message, type = 'info') {
+        const el = document.createElement('div');
+        el.className = `alert alert-${type} alert-custom alert-dismissible fade show`;
+        el.innerHTML = `${message}<button type="button" class="btn-close" data-bs-dismiss="alert"></button>`;
+        alertContainer.innerHTML = '';
+        alertContainer.appendChild(el);
+        setTimeout(() => el.remove(), 5000);
+    }
+
+    /* ── API call helper ─────────────────────────────────── */
+    async function apiCall(endpoint, options = {}) {
+        // Always get fresh token from localStorage
+        accessToken = localStorage.getItem('user_access_token');
+        const headers = { 'Content-Type': 'application/json', ...options.headers };
+        if (accessToken) headers['Authorization'] = `Bearer ${accessToken}`;
+        try {
+            const res = await fetch(`${API_BASE_URL}${endpoint}`, { ...options, headers });
+            if (res.status === 401) {
+                localStorage.removeItem('user_access_token');
+                localStorage.removeItem('refresh_token');
+                accessToken = null;
+                showAlert(t('loginToCreate'), 'warning');
+                if (typeof window.ensureAuthForProtectedAction === 'function') {
+                    await window.ensureAuthForProtectedAction({
+                        onSuccess: options.onAuthRequired || null
+                    });
+                }
+                return null;
+            }
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || data.message || 'Request failed');
+            return data;
+        } catch (err) {
+            console.error('API Error:', err);
+            throw err;
+        }
+    }
+
+    /* ── Form submit ─────────────────────────────────────── */
+    videoForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        // Hard guard: one Leonardo create request per user action, no exceptions.
+        if (isSubmitting) return;
+
+        const canProceed = await window.ensureAuthForProtectedAction({
+            onSuccess: () => videoForm.requestSubmit()
+        });
+        if (!canProceed) {
+            showAlert(t('loginToCreate'), 'warning');
+            return;
+        }
+
+        const prompt = promptInput.value.trim();
+        if (!prompt) { showAlert(t('enterPrompt'), 'warning'); return; }
+
+        isSubmitting = true;
+        generateBtn.disabled = true;
+        generateBtn.innerHTML = `<span class="spinner-border spinner-border-sm"></span> ${t('submitting')}`;
+
+        try {
+            // Only send prompt and aspect_ratio — model, duration,
+            // resolution, and dimensions are all hard-locked on the backend.
+            const requestData = {
+                prompt:          prompt,
+                aspect_ratio:    document.getElementById('aspectRatio').value,
+            };
+
+            const data = await apiCall('/api/videos/generate', {
+                method: 'POST',
+                body:   JSON.stringify(requestData),
+                onAuthRequired: () => videoForm.requestSubmit()
+            });
+
+            if (data && data.video_id) {
+                currentVideoId = data.video_id;
+                showLoadingState();
+                startStatusPolling(data.video_id);
+            } else {
+                throw new Error(t('failedToStart'));
+            }
+        } catch (err) {
+            showAlert(`${t('errorPrefix')}: ${err.message}`, 'danger');
+            resetGenerateBtn();
+        }
+    });
+
+    /* ── Loading state ───────────────────────────────────── */
+    function showLoadingState() {
+        resultsContent.innerHTML = `
+            <div class="loading-container">
+                <div class="loading-spinner"></div>
+                <div class="loading-text">${t('loadingTitle')}</div>
+                <div class="loading-status" id="loadingStatus">${t('loadingInit')}</div>
+                <div class="progress-container">
+                    <div class="progress">
+                        <div class="progress-bar progress-bar-animated"
+                             role="progressbar"
+                             style="width:1%"
+                             id="progressBar"></div>
+                    </div>
+                    <div class="loading-progress" id="loadingProgress">1%</div>
+                </div>
+            </div>`;
+    }
+
+    /* ── Status polling ──────────────────────────────────── */
+    function stopStatusPolling() {
+        if (pollTimer) {
+            clearTimeout(pollTimer);
+            pollTimer = null;
+        }
+    }
+
+    function startStatusPolling(videoId) {
+        stopStatusPolling();
+        let progress = 1;
+        let attempts = 0;
+
+        const setProgress = (nextProgress) => {
+            progress = Math.max(progress, Math.min(nextProgress, 100));
+
+            const progressEl = document.getElementById('progressBar');
+            const progressTextEl = document.getElementById('loadingProgress');
+
+            if (progressEl) progressEl.style.width = `${progress}%`;
+            if (progressTextEl) progressTextEl.textContent = `${progress}%`;
+        };
+
+        const pollOnce = async () => {
+            try {
+                const data = await apiCall(`/api/videos/generate/${videoId}/status`);
+                if (!data) return;
+
+                const statusEl   = document.getElementById('loadingStatus');
+                attempts += 1;
+
+                if (data.status === 'pending') {
+                    if (statusEl) statusEl.textContent = t('loadingPending');
+                    setProgress(Math.min(progress + 3, 35));
+                } else if (data.status === 'processing') {
+                    if (statusEl) statusEl.textContent = t('loadingProcessing');
+                    setProgress(Math.min(progress + 4, 95));
+                } else if (data.status === 'completed') {
+                    stopStatusPolling();
+                    setProgress(100);
+                    setTimeout(() => showVideoResult(data), 150);
+                    return;
+                } else if (data.status === 'failed') {
+                    stopStatusPolling();
+                    const errMsg = data.error_message || t('failedGeneric');
+                    showError(errMsg);
+                    return;
+                }
+            } catch (err) {
+                console.error('Polling error:', err);
+            }
+
+            const nextDelay = attempts < 10 ? 1500 : attempts < 25 ? 2200 : 3000;
+            pollTimer = setTimeout(pollOnce, nextDelay);
+        };
+
+        pollOnce();
+    }
+
+    /* ── Show video result ───────────────────────────────── */
+    function showVideoResult(data) {
+        const videoUrl = data.video_url;
+        if (!videoUrl) { showError(t('missingUrl')); return; }
+
+        const posterAttr = data.thumbnail_url
+            ? `poster="${escapeHtml(data.thumbnail_url)}"`
+            : '';
+
+        resetGenerateBtn(t('createAnother'));
+
+        resultsContent.innerHTML = `
+            <div class="video-result-wrap">
+                <div class="video-success-header">
+                    <i class="bi bi-check-circle-fill"></i> ${t('createSuccess')}
+                </div>
+                <div class="video-container">
+                    <video controls autoplay loop ${posterAttr}>
+                        <source src="${escapeHtml(videoUrl)}" type="video/mp4">
+                        ${t('unsupportedVideo')}
+                    </video>
+                </div>
+                <div class="video-details">
+                    <div class="video-detail-item">
+                        <i class="bi bi-aspect-ratio-fill"></i>
+                        <span class="video-detail-label">${t('aspectRatio')}&nbsp;</span>
+                        <span class="video-detail-value">${escapeHtml(document.getElementById('aspectRatio').value)}</span>
+                    </div>
+                    <div class="video-detail-item">
+                        <i class="bi bi-clock-fill"></i>
+                        <span class="video-detail-label">${t('duration')}&nbsp;</span>
+                        <span class="video-detail-value">${t('seconds6')}</span>
+                    </div>
+                    <div class="video-detail-item">
+                        <i class="bi bi-badge-hd-fill"></i>
+                        <span class="video-detail-label">${t('resolution')}&nbsp;</span>
+                        <span class="video-detail-value">720p</span>
+                    </div>
+                    <div class="video-detail-item">
+                       
+                        <span class="video-detail-label">Model&nbsp;</span>
+                        <span class="video-detail-value">Leonardo Cheap Mode</span>
+                    </div>
+                </div>
+                <div class="action-buttons">
+                    <button class="btn btn-action btn-download" onclick="downloadVideo('${escapeHtml(videoUrl)}')">
+                        <i class="bi bi-download"></i> ${t('download')}
+                    </button>
+                    <button class="btn btn-action btn-share" onclick="shareVideo('${escapeHtml(videoUrl)}')">
+                        <i class="bi bi-share"></i> ${t('share')}
+                    </button>
+                    <button class="btn btn-action btn-save" onclick="saveToLibrary(${currentVideoId})">
+                        <i class="bi bi-bookmark"></i> ${t('saveLibrary')}
+                    </button>
+                    <button class="btn btn-action btn-regenerate" onclick="regenerateVideo()">
+                        <i class="bi bi-arrow-clockwise"></i> ${t('regenerate')}
+                    </button>
+                </div>
+            </div>`;
+
+        showAlert(t('createSuccess'), 'success');
+    }
+
+    /* ── Show error ──────────────────────────────────────── */
+    function showError(message) {
+        resetGenerateBtn(t('tryAgain'));
+        resultsContent.innerHTML = `
+            <div class="empty-state">
+                <i class="bi bi-exclamation-triangle text-danger"></i>
+                <h4>${t('failedTitle')}</h4>
+                <p>${escapeHtml(message)}</p>
+            </div>`;
+        showAlert(message, 'danger');
+    }
+
+    /* ── Reset generate button ───────────────────────────── */
+    function resetGenerateBtn(label = t('createVideo')) {
+        isSubmitting = false;
+        generateBtn.disabled = false;
+        generateBtn.innerHTML = `<i class="bi bi-play-circle-fill"></i> ${label}`;
+    }
+
+    /* ── Action helpers ──────────────────────────────────── */
+    function downloadVideo(url) {
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `promptveo-${Date.now()}.mp4`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showAlert(t('downloadStarted'), 'success');
+    }
+
+    function shareVideo(url) {
+        if (navigator.share) {
+            navigator.share({ title: t('shareTitle'), text: t('shareText'), url });
+        } else {
+            navigator.clipboard.writeText(url);
+            showAlert(t('copiedLink'), 'success');
+        }
+    }
+
+    function saveToLibrary(videoId) {
+        showAlert(t('savedLibrary'), 'success');
+        setTimeout(() => window.location.href = '/dashboard', 1500);
+    }
+
+    function regenerateVideo() {
+        // Reset UI so the user must click "Tạo Video" explicitly.
+        // Do NOT programmatically re-fire the submit event — that would create
+        // a new Leonardo generation without confirmation and could be triggered
+        // by accident. The user must click the button themselves.
+        stopStatusPolling();
+        currentVideoId = null;
+        resultsContent.innerHTML = `
+            <div class="vg-empty-state">
+                <div class="vg-empty-ring"><i class="bi bi-camera-video"></i></div>
+                <h4>${t('readyNewVideo')}</h4>
+                <p>${t('clickCreateToStart')}</p>
+            </div>`;
+        resetGenerateBtn();
+    }
+
+    function escapeHtml(text) {
+        const d = document.createElement('div');
+        d.textContent = String(text);
+        return d.innerHTML;
+    }
+
+    /* ── Init ────────────────────────────────────────────── */
+    document.addEventListener('DOMContentLoaded', () => {
+        const stored = localStorage.getItem('video_prompt');
+        if (stored) {
+            promptInput.value = stored;
+            localStorage.removeItem('video_prompt');
+            promptInput.dispatchEvent(new Event('input')); /* sync char counter */
+        }
+        if (window.applyAppTranslations) {
+            window.applyAppTranslations(document);
+        }
+    });
+
+    window.addEventListener('languagechange', () => {
+        resetGenerateBtn();
+        if (window.applyAppTranslations) {
+            window.applyAppTranslations(document);
+        }
+    });
+
+    window.addEventListener('beforeunload', () => {
+        stopStatusPolling();
+    });
+</script>
+{% endblock %}

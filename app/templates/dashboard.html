@@ -1,0 +1,593 @@
+{% extends 'base.html' %}
+{% block title %}Bảng Điều Khiển – PromptVeo{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css') }}">
+{% endblock %}
+
+{% block content %}
+{% set display_name = (user.username if user and user.username else 'Người dùng') %}
+{% set user_email   = (user.email    if user and user.email    else '') %}
+
+<div class="db-page">
+    <section class="db-hero">
+        <div class="db-hero-left">
+            <span class="db-kicker"><i class="bi bi-stars"></i> PromptVeo Workspace</span>
+            <h1>Bảng điều khiển cá nhân</h1>
+            <p>Chào mừng trở lại, <strong id="displayName">{{ display_name }}</strong></p>
+        </div>
+        <div class="db-hero-actions">
+            <a href="{{ url_for('main.editor') }}" class="db-btn db-btn-outline"><i class="bi bi-pencil-square"></i> Tạo Prompt</a>
+            <a href="{{ url_for('main.video_generator') }}" class="db-btn db-btn-primary-solid"><i class="bi bi-play-circle-fill"></i> Tạo Video</a>
+        </div>
+    </section>
+
+    <section class="db-stats-grid">
+        <article class="db-stat-card">
+            <div class="db-stat-icon i-indigo"><i class="bi bi-chat-quote"></i></div>
+            <div class="db-stat-main">
+                <strong id="statPrompts">{{ stats.prompts if stats else 0 }}</strong>
+                <span>Tổng prompts</span>
+            </div>
+        </article>
+        <article class="db-stat-card">
+            <div class="db-stat-icon i-purple"><i class="bi bi-collection-play"></i></div>
+            <div class="db-stat-main">
+                <strong id="statVideos">{{ stats.videos if stats else 0 }}</strong>
+                <span>Tổng videos</span>
+            </div>
+        </article>
+        <article class="db-stat-card">
+            <div class="db-stat-icon i-green"><i class="bi bi-check2-circle"></i></div>
+            <div class="db-stat-main">
+                <strong id="statCompleted">{{ stats.completed_videos if stats else 0 }}</strong>
+                <span>Đã hoàn thành</span>
+            </div>
+        </article>
+        <article class="db-stat-card">
+            <div class="db-stat-icon i-amber"><i class="bi bi-hourglass-split"></i></div>
+            <div class="db-stat-main">
+                <strong id="statProcessing">{{ stats.processing_videos if stats else 0 }}</strong>
+                <span>Đang xử lý</span>
+            </div>
+        </article>
+    </section>
+
+    <div class="db-layout">
+        <main class="db-main">
+            <section class="db-card">
+                <div class="db-card-header">
+                    <h3 class="db-card-title"><i class="bi bi-lightning-charge"></i> Thao tác nhanh</h3>
+                </div>
+                <div class="db-qa-grid">
+                    <a href="{{ url_for('main.editor') }}" class="db-qa-card">
+                        <div class="db-qa-icon i-indigo"><i class="bi bi-magic"></i></div>
+                        <div class="db-qa-body">
+                            <strong>Tối ưu Prompt</strong>
+                            <small>Cải thiện prompt nhanh với Gemini</small>
+                        </div>
+                        <i class="bi bi-arrow-up-right db-qa-arrow"></i>
+                    </a>
+                    <a href="{{ url_for('main.video_generator') }}" class="db-qa-card">
+                        <div class="db-qa-icon i-green"><i class="bi bi-play-circle"></i></div>
+                        <div class="db-qa-body">
+                            <strong>Tạo Video</strong>
+                            <small>Bắt đầu quy trình render ngay</small>
+                        </div>
+                        <i class="bi bi-arrow-up-right db-qa-arrow"></i>
+                    </a>
+                    <a href="#prompts" class="db-qa-card">
+                        <div class="db-qa-icon i-purple"><i class="bi bi-folder2-open"></i></div>
+                        <div class="db-qa-body">
+                            <strong>Xem Prompts</strong>
+                            <small>Quản lý nội dung đã lưu</small>
+                        </div>
+                        <i class="bi bi-arrow-up-right db-qa-arrow"></i>
+                    </a>
+                    <a href="#videos" class="db-qa-card">
+                        <div class="db-qa-icon i-amber"><i class="bi bi-camera-video"></i></div>
+                        <div class="db-qa-body">
+                            <strong>Xem Videos</strong>
+                            <small>Theo dõi trạng thái và kết quả</small>
+                        </div>
+                        <i class="bi bi-arrow-up-right db-qa-arrow"></i>
+                    </a>
+                </div>
+            </section>
+
+            <section class="db-card" id="prompts">
+                <div class="db-card-header">
+                    <h3 class="db-card-title"><i class="bi bi-chat-left-text"></i> Prompts gần đây</h3>
+                    <a href="{{ url_for('main.editor') }}" class="db-view-all">Mở editor <i class="bi bi-arrow-right"></i></a>
+                </div>
+                <div class="db-card-body p0" id="promptsList">
+                    <div class="db-skel db-skel-row"></div>
+                    <div class="db-skel db-skel-row"></div>
+                    <div class="db-skel db-skel-row" style="opacity:.65;"></div>
+                </div>
+            </section>
+
+            <section class="db-card" id="videos">
+                <div class="db-card-header">
+                    <h3 class="db-card-title"><i class="bi bi-camera-reels"></i> Videos gần đây</h3>
+                    <a href="{{ url_for('main.video_generator') }}" class="db-view-all">Tạo mới <i class="bi bi-plus-circle"></i></a>
+                </div>
+                <div class="db-card-body p0" id="videosList">
+                    <div class="db-skel db-skel-row"></div>
+                    <div class="db-skel db-skel-row"></div>
+                    <div class="db-skel db-skel-row" style="opacity:.65;"></div>
+                </div>
+            </section>
+
+            <section class="db-card">
+                <div class="db-card-header">
+                    <h3 class="db-card-title"><i class="bi bi-compass"></i> Gợi ý làm việc hiệu quả</h3>
+                </div>
+                <div class="db-tip-list">
+                    <div class="db-tip-item"><i class="bi bi-check2"></i> Mô tả rõ mục tiêu, chủ thể và phong cách ngay từ câu đầu tiên.</div>
+                    <div class="db-tip-item"><i class="bi bi-check2"></i> Luôn thêm bối cảnh ánh sáng, góc máy và tỷ lệ khung hình khi cần.</div>
+                    <div class="db-tip-item"><i class="bi bi-check2"></i> Tái sử dụng prompt đã hiệu quả để tiết kiệm thời gian cho dự án mới.</div>
+                </div>
+            </section>
+        </main>
+
+        <aside class="db-sidebar">
+            <section class="db-card">
+                <div class="db-card-header">
+                    <h3 class="db-card-title"><i class="bi bi-person-circle"></i> Tài khoản</h3>
+                </div>
+                <div class="db-profile-body">
+                    <div class="db-avatar" id="avatarInitials">{{ display_name[0]|upper if display_name != 'Người dùng' else '?' }}</div>
+                    <div class="db-profile-name" id="profileName">{{ display_name }}</div>
+                    <div class="db-profile-email" id="profileEmail">{{ user_email if user_email else '—' }}</div>
+                    <div class="db-profile-joined" id="profileJoined">
+                        {% if user and user.created_at %}
+                            <span data-joined-iso="{{ user.created_at.isoformat() if user.created_at else '' }}">Tham gia: {{ user.created_at.strftime('%d/%m/%Y') if user.created_at else '—' }}</span>
+                        {% else %}
+                            <span style="opacity:0;">—</span>
+                        {% endif %}
+                    </div>
+                    <span class="db-profile-badge"><i class="bi bi-patch-check-fill"></i> Prompt Creator</span>
+                    <div class="db-profile-stats">
+                        <div class="db-ps-cell">
+                            <span class="db-ps-val" id="profileStatPrompts">{{ stats.prompts if stats else 0 }}</span>
+                            <span class="db-ps-lbl">Prompts</span>
+                        </div>
+                        <div class="db-ps-cell">
+                            <span class="db-ps-val" id="profileStatVideos">{{ stats.videos if stats else 0 }}</span>
+                            <span class="db-ps-lbl">Videos</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="db-card">
+                <div class="db-card-header">
+                    <h3 class="db-card-title"><i class="bi bi-shield-lock"></i> Đổi mật khẩu</h3>
+                </div>
+                <div class="db-pw-body">
+                    <div class="db-pw-msg" id="pwMsg" role="alert"></div>
+                    <form id="pwForm" autocomplete="off" novalidate>
+                        <div class="db-form-group">
+                            <label class="db-form-label" for="pwCurrent">Mật khẩu hiện tại</label>
+                            <div class="db-pw-field-wrap">
+                                <input type="password" id="pwCurrent" class="db-form-input" placeholder="Nhập mật khẩu hiện tại" data-i18n-placeholder-vi="Nhập mật khẩu hiện tại" data-i18n-placeholder-en="Enter current password" autocomplete="current-password">
+                                <button type="button" class="db-pw-toggle" data-target="pwCurrent" tabindex="-1" aria-label="Hiện/ẩn">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="db-form-group">
+                            <label class="db-form-label" for="pwNew">Mật khẩu mới</label>
+                            <div class="db-pw-field-wrap">
+                                <input type="password" id="pwNew" class="db-form-input" placeholder="Tối thiểu 6 ký tự" data-i18n-placeholder-vi="Tối thiểu 6 ký tự" data-i18n-placeholder-en="At least 6 characters" autocomplete="new-password">
+                                <button type="button" class="db-pw-toggle" data-target="pwNew" tabindex="-1" aria-label="Hiện/ẩn">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="db-form-group">
+                            <label class="db-form-label" for="pwConfirm">Xác nhận mật khẩu mới</label>
+                            <div class="db-pw-field-wrap">
+                                <input type="password" id="pwConfirm" class="db-form-input" placeholder="Nhập lại mật khẩu mới" data-i18n-placeholder-vi="Nhập lại mật khẩu mới" data-i18n-placeholder-en="Re-enter new password" autocomplete="new-password">
+                                <button type="button" class="db-pw-toggle" data-target="pwConfirm" tabindex="-1" aria-label="Hiện/ẩn">
+                                    <i class="bi bi-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <button type="submit" class="db-pw-submit" id="pwSubmit">
+                            <i class="bi bi-shield-check"></i> Cập nhật mật khẩu
+                        </button>
+                    </form>
+                </div>
+            </section>
+        </aside>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function () {
+    'use strict';
+
+    function t(text) {
+        return typeof window.translateAppText === 'function'
+            ? window.translateAppText(text)
+            : text;
+    }
+
+    function getLang() {
+        return typeof window.getAppLanguage === 'function' ? window.getAppLanguage() : 'vi';
+    }
+
+    let accessToken = localStorage.getItem('user_access_token');
+    if (!accessToken) {
+        window.location.href = '/auth';
+        return;
+    }
+
+    requireUserAuth();
+
+    async function api(endpoint, opts = {}) {
+        accessToken = localStorage.getItem('user_access_token');
+        const headers = { 'Content-Type': 'application/json', ...(opts.headers || {}) };
+        if (accessToken) headers['Authorization'] = 'Bearer ' + accessToken;
+        try {
+            const res = await fetch(API_BASE_URL + endpoint, { ...opts, headers });
+            if (res.status === 401) {
+                localStorage.removeItem('user_access_token');
+                localStorage.removeItem('refresh_token');
+                window.location.href = '/';
+                return null;
+            }
+            return await res.json();
+        } catch (e) { console.error('API error:', e); return null; }
+    }
+
+    function esc(t) {
+        const d = document.createElement('div');
+        d.textContent = t;
+        return d.innerHTML;
+    }
+
+    function relativeTime(iso) {
+        const s = Math.floor((Date.now() - new Date(iso)) / 1000);
+        const lang = getLang();
+        if (lang === 'en') {
+            if (s < 60) return 'Just now';
+            if (s < 3600) return Math.floor(s / 60) + ' minutes ago';
+            if (s < 86400) return Math.floor(s / 3600) + ' hours ago';
+            if (s < 604800) return Math.floor(s / 86400) + ' days ago';
+            return new Date(iso).toLocaleDateString('en-US');
+        }
+
+        if (s < 60) return 'Vừa xong';
+        if (s < 3600) return Math.floor(s / 60) + ' phút trước';
+        if (s < 86400) return Math.floor(s / 3600) + ' giờ trước';
+        if (s < 604800) return Math.floor(s / 86400) + ' ngày trước';
+        return new Date(iso).toLocaleDateString('vi-VN');
+    }
+
+    function formatDatetime(iso) {
+        if (!iso) return '—';
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return '—';
+        const Y = d.getFullYear();
+        const M = String(d.getMonth() + 1).padStart(2, '0');
+        const D = String(d.getDate()).padStart(2, '0');
+        const h = String(d.getHours()).padStart(2, '0');
+        const m = String(d.getMinutes()).padStart(2, '0');
+        return `${Y}-${M}-${D} ${h}:${m}`;
+    }
+
+    function formatJoined(iso) {
+        if (!iso) return '';
+        const locale = getLang() === 'en' ? 'en-US' : 'vi-VN';
+        return t('Tham gia:') + ' ' + new Date(iso).toLocaleDateString(locale);
+    }
+    const STATUS_LABELS = {
+        completed: ['Hoàn thành', 'Completed'],
+        processing: ['Đang xử lý', 'Processing'],
+        pending: ['Chờ xử lý', 'Pending'],
+        failed: ['Thất bại', 'Failed']
+    };
+
+    function getStatusLabel(status) {
+        const labels = STATUS_LABELS[status];
+        if (!labels) return status;
+        return getLang() === 'en' ? labels[1] : labels[0];
+    }
+
+    function applyDashboardLanguage() {
+        const locale = getLang() === 'en' ? 'en-US' : 'vi-VN';
+        const profileJoined = document.getElementById('profileJoined');
+        const profileEmail = document.getElementById('profileEmail');
+        const displayName = document.getElementById('displayName');
+        const avatarInitials = document.getElementById('avatarInitials');
+
+        document.querySelectorAll('.db-form-input[data-i18n-placeholder-vi][data-i18n-placeholder-en]').forEach((el) => {
+            el.setAttribute(
+                'placeholder',
+                getLang() === 'en' ? el.dataset.i18nPlaceholderEn : el.dataset.i18nPlaceholderVi
+            );
+        });
+
+        const joinedSpan = profileJoined ? profileJoined.querySelector('[data-joined-iso]') : null;
+        if (joinedSpan && joinedSpan.dataset.joinedIso) {
+            joinedSpan.textContent = formatJoined(joinedSpan.dataset.joinedIso);
+        }
+
+        if (profileEmail && !profileEmail.textContent.trim()) {
+            profileEmail.textContent = '—';
+        }
+
+        if (avatarInitials && displayName) {
+            const username = displayName.textContent.trim();
+            avatarInitials.textContent = username ? username.charAt(0).toUpperCase() : '?';
+        }
+
+        document.querySelectorAll('.db-prompt-date[data-created-at]').forEach((el) => {
+            const iso = el.dataset.createdAt;
+            const exact = formatDatetime(iso);
+            const rel = relativeTime(iso);
+            el.setAttribute('title', rel);
+            el.innerHTML = `<i class="bi bi-clock" style="font-size:.7rem;margin-right:${el.dataset.kind === 'video' ? '2px' : '3px'};"></i>${exact}<span style="color:var(--db-text-muted);margin-left:4px;">(${rel})</span>`;
+        });
+
+        document.querySelectorAll('.db-badge[data-status]').forEach((el) => {
+            el.textContent = getStatusLabel(el.dataset.status);
+        });
+    }
+
+    function setText(id, val) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+    }
+
+    async function loadUserInfo() {
+        const data = await api('/api/auth/me');
+        if (!data) return;
+        const u = data.user || data;
+        const username = u.username || u.name || t('Người dùng');
+        const email = u.email || '';
+        const joined = u.created_at || '';
+
+        setText('displayName', username);
+        setText('profileName', username);
+        setText('profileEmail', email || '—');
+        if (joined) {
+            const joinedEl = document.querySelector('#profileJoined [data-joined-iso]');
+            if (joinedEl) {
+                joinedEl.dataset.joinedIso = joined;
+                joinedEl.textContent = formatJoined(joined);
+            }
+        }
+
+        const av = document.getElementById('avatarInitials');
+        if (av) av.textContent = (username === t('Người dùng') ? '?' : username.charAt(0).toUpperCase());
+
+        const nav = document.getElementById('navUsername');
+        if (nav && nav.textContent === 'User') nav.textContent = username;
+    }
+
+    async function loadStats() {
+        const res = await api('/api/stats');
+        let p = 0, v = 0, c = 0, pr = 0;
+
+        if (res && res.stats) {
+            p = res.stats.total_prompts || 0;
+            v = res.stats.total_videos || 0;
+            c = res.stats.completed_videos || 0;
+            pr = res.stats.processing_videos || 0;
+        } else {
+            const [pd, vd] = await Promise.all([api('/api/prompts?per_page=1'), api('/api/videos?per_page=1')]);
+            p = pd?.pagination?.total ?? pd?.total ?? 0;
+            v = vd?.pagination?.total ?? vd?.total ?? 0;
+        }
+
+        setText('statPrompts', p);
+        setText('statVideos', v);
+        setText('statCompleted', c);
+        setText('statProcessing', pr);
+        setText('profileStatPrompts', p);
+        setText('profileStatVideos', v);
+    }
+
+    async function loadPrompts() {
+        const data = await api('/api/prompts?per_page=5&source_type=text');
+        const box = document.getElementById('promptsList');
+        if (!box) return;
+
+        const prompts = [...(data?.prompts || [])].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+        if (!prompts.length) {
+            box.innerHTML = `
+                <div class="db-empty">
+                <div class="db-empty-icon"><i class="bi bi-chat-quote"></i></div>
+                <h5>${t('Chưa có prompts')}</h5>
+                <p>${t('Hãy bắt đầu với prompt đầu tiên để tạo video AI.')}</p>
+                <a href="/editor" class="db-btn-primary"><i class="bi bi-plus-circle"></i> ${t('Tạo Prompt')}</a>
+              </div>`;
+            return;
+        }
+
+        box.innerHTML = prompts.map(p => {
+            const excerpt = esc((p.original_prompt || '').substring(0, 110));
+            const hasOpt = !!(p.optimized_prompt);
+            const exact = formatDatetime(p.created_at);
+            const rel = relativeTime(p.created_at);
+            return `
+            <div class="db-prompt-item">
+              <div class="db-prompt-icon"><i class="bi bi-chat-quote-fill"></i></div>
+              <div class="db-prompt-body">
+                <p class="db-prompt-text" title="${esc(p.original_prompt||'')}">${excerpt}…</p>
+                <div class="db-prompt-meta">
+                  <span class="db-prompt-date" data-created-at="${esc(p.created_at)}" data-kind="prompt" title="${rel}">
+                    <i class="bi bi-clock" style="font-size:.7rem;margin-right:3px;"></i>${exact}
+                    <span style="color:var(--db-text-muted);margin-left:4px;">(${rel})</span>
+                  </span>
+                  ${hasOpt ? `<span class="db-prompt-tag"><i class="bi bi-check2" style="font-size:.71rem;"></i> ${t('Đã tối ưu')}</span>` : ''}
+                </div>
+              </div>
+              <div class="db-item-actions">
+                <button class="db-icon-btn" onclick="viewPrompt(${p.id})" title="${t('Chỉnh sửa')}"><i class="bi bi-pencil"></i></button>
+                <button class="db-icon-btn danger" onclick="deletePrompt(${p.id})" title="${t('Xóa')}"><i class="bi bi-trash"></i></button>
+              </div>
+            </div>`;
+        }).join('');
+    }
+
+    async function loadVideos() {
+        const data = await api('/api/videos?per_page=5');
+        const box = document.getElementById('videosList');
+        if (!box) return;
+
+        const videos = [...(data?.videos || [])].sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+
+        if (!videos.length) {
+            box.innerHTML = `
+                <div class="db-empty">
+                <div class="db-empty-icon" style="background:var(--db-green-soft);color:var(--db-green);"><i class="bi bi-camera-video"></i></div>
+                <h5>${t('Chưa có videos')}</h5>
+                <p>${t('Bạn có thể tạo video đầu tiên ngay bây giờ.')}</p>
+                <a href="/video-generator" class="db-btn-primary"><i class="bi bi-play-circle-fill"></i> ${t('Tạo Video')}</a>
+              </div>`;
+            return;
+        }
+
+        box.innerHTML = videos.map(v => {
+            const s = v.status || 'pending';
+            const rawText = v.prompt?.original_prompt || v.prompt_text || `Video #${v.id}`;
+            const promptTxt = esc(rawText.substring(0, 80));
+            const exact = formatDatetime(v.created_at);
+            const rel = relativeTime(v.created_at);
+            const playBtn = (s === 'completed' && v.video_url)
+                ? `<button class="db-icon-btn" onclick="viewVideo('${esc(v.video_url)}')" title="${t('Xem')}"><i class="bi bi-play-fill"></i></button>`
+                : '';
+            return `
+            <div class="db-video-item">
+              <div class="db-video-thumb s-${s}">
+                <i class="bi bi-${s==='completed'?'play-circle-fill':s==='processing'?'hourglass-split':'camera-video'}"></i>
+              </div>
+              <div class="db-video-body">
+                <p class="db-video-prompt">${promptTxt}…</p>
+                <div class="db-video-meta">
+                  <span class="db-badge ${s}" data-status="${s}">${getStatusLabel(s)}</span>
+                  ${v.resolution ? `<span class="db-video-spec">${esc(v.resolution)}</span>` : ''}
+                  ${v.duration ? `<span class="db-video-spec">${esc(v.duration)}</span>` : ''}
+                  <span class="db-prompt-date" data-created-at="${esc(v.created_at)}" data-kind="video" title="${rel}">
+                    <i class="bi bi-clock" style="font-size:.7rem;margin-right:2px;"></i>${exact}
+                    <span style="color:var(--db-text-muted);margin-left:4px;">(${rel})</span>
+                  </span>
+                </div>
+              </div>
+              <div class="db-item-actions">
+                ${playBtn}
+                <button class="db-icon-btn danger" onclick="deleteVideo(${v.id})" title="${t('Xóa')}"><i class="bi bi-trash"></i></button>
+              </div>
+            </div>`;
+        }).join('');
+    }
+
+    window.viewPrompt = id => { window.location.href = `/editor?prompt_id=${id}`; };
+    window.viewVideo = url => { window.open(url, '_blank'); };
+
+    window.deletePrompt = async id => {
+        if (!confirm(t('Xóa prompt này?'))) return;
+        await api(`/api/prompts/${id}`, { method: 'DELETE' });
+        loadPrompts(); loadStats();
+    };
+    window.deleteVideo = async id => {
+        if (!confirm(t('Xóa video này?'))) return;
+        await api(`/api/videos/${id}`, { method: 'DELETE' });
+        loadVideos(); loadStats();
+    };
+
+    document.querySelectorAll('.db-pw-toggle').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const inp = document.getElementById(btn.dataset.target);
+            if (!inp) return;
+            const isText = inp.type === 'text';
+            inp.type = isText ? 'password' : 'text';
+            btn.querySelector('i').className = isText ? 'bi bi-eye' : 'bi bi-eye-slash';
+        });
+    });
+
+    function showPwMsg(type, text) {
+        const el = document.getElementById('pwMsg');
+        if (!el) return;
+        el.className = 'db-pw-msg ' + type;
+        el.innerHTML = `<i class="bi bi-${type==='success'?'check-circle-fill':'x-circle-fill'}"></i> ${text}`;
+        if (type === 'success') setTimeout(() => { el.className = 'db-pw-msg'; el.innerHTML = ''; }, 4000);
+    }
+
+    document.getElementById('pwForm')?.addEventListener('submit', async e => {
+        e.preventDefault();
+
+        const current = document.getElementById('pwCurrent').value.trim();
+        const newPw = document.getElementById('pwNew').value;
+        const confirm = document.getElementById('pwConfirm').value;
+
+        ['pwCurrent','pwNew','pwConfirm'].forEach(id => document.getElementById(id)?.classList.remove('is-error'));
+
+        if (!current) {
+            document.getElementById('pwCurrent').classList.add('is-error');
+            return showPwMsg('error', t('Vui lòng nhập mật khẩu hiện tại.'));
+        }
+        if (newPw.length < 6) {
+            document.getElementById('pwNew').classList.add('is-error');
+            return showPwMsg('error', t('Mật khẩu mới phải có ít nhất 6 ký tự.'));
+        }
+        if (newPw !== confirm) {
+            document.getElementById('pwConfirm').classList.add('is-error');
+            return showPwMsg('error', t('Mật khẩu xác nhận không khớp.'));
+        }
+
+        const btn = document.getElementById('pwSubmit');
+        btn.disabled = true;
+        btn.innerHTML = `<i class="bi bi-arrow-repeat" style="animation:spin .8s linear infinite;"></i> ${t('Đang xử lý…')}`;
+
+        const res = await api('/api/auth/change-password', {
+            method: 'POST',
+            body: JSON.stringify({ current_password: current, new_password: newPw })
+        });
+
+        btn.disabled = false;
+        btn.innerHTML = `<i class="bi bi-shield-check"></i> ${t('Cập nhật mật khẩu')}`;
+
+        if (!res) return showPwMsg('error', t('Không thể kết nối máy chủ.'));
+
+        if (res.success) {
+            document.getElementById('pwForm').reset();
+            showPwMsg('success', t('Mật khẩu đã được cập nhật thành công!'));
+        } else {
+            const msg = res.error || t('Đổi mật khẩu thất bại.');
+            if (msg.toLowerCase().includes('incorrect') || msg.toLowerCase().includes('current')) {
+                document.getElementById('pwCurrent').classList.add('is-error');
+            }
+            showPwMsg('error', msg);
+        }
+    });
+
+    const spinStyle = document.createElement('style');
+    spinStyle.textContent = '@keyframes spin{to{transform:rotate(360deg)}}';
+    document.head.appendChild(spinStyle);
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadUserInfo();
+        loadStats();
+        loadPrompts();
+        loadVideos();
+        applyDashboardLanguage();
+    });
+
+    window.addEventListener('languagechange', () => {
+        applyDashboardLanguage();
+        loadUserInfo();
+        loadPrompts();
+        loadVideos();
+    });
+}());
+</script>
+{% endblock %}

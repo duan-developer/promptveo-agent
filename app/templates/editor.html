@@ -1,0 +1,1366 @@
+{% extends 'base.html' %}
+{% block title %}Trình Soạn Thảo Prompt - PromptVeo{% endblock %}
+
+{% block extra_css %}
+    <style>
+        :root {
+            --primary-color: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary-color: #8b5cf6;
+            --accent-color: #ec4899;
+            --dark-bg: #0f172a;
+            --light-bg: #f8fafc;
+            --text-dark: #1e293b;
+            --text-light: #64748b;
+            --border-color: #e2e8f0;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--light-bg);
+            color: var(--text-dark);
+        }
+        
+        /* Navigation */
+        .navbar {
+            background: white;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            padding: 1rem 0;
+        }
+        
+        .navbar-brand {
+            font-weight: 800;
+            font-size: 1.5rem;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .nav-link {
+            font-weight: 500;
+            color: var(--text-dark);
+            margin: 0 0.5rem;
+        }
+        
+        /* Main Container */
+        .editor-container {
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+        }
+        
+        .editor-title {
+            font-size: 2rem;
+            font-weight: 800;
+            margin-bottom: 2rem;
+            color: var(--text-dark);
+        }
+        
+        /* Editor Layout */
+        .editor-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            align-items: start;
+        }
+        
+        /* Left Column - Input */
+        .input-section {
+            background: white;
+            border-radius: 16px;
+            padding: 1.5rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            position: sticky;
+            top: calc(68px + 1.5rem);
+        }
+        
+        .input-section h3 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: var(--text-dark);
+        }
+        
+        .prompt-textarea {
+            width: 100%;
+            min-height: 170px;
+            padding: 0.9rem 1rem;
+            border: 1.5px solid var(--border-color);
+            border-radius: 12px;
+            font-size: 0.95rem;
+            line-height: 1.6;
+            font-family: 'Inter', sans-serif;
+            resize: vertical;
+            transition: border-color 0.3s ease;
+        }
+        
+        .prompt-textarea:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+        }
+        
+        .character-counter {
+            text-align: right;
+            font-size: 0.82rem;
+            color: var(--text-light);
+            margin-top: 0.4rem;
+        }
+        
+        .character-counter.warning {
+            color: #f59e0b;
+        }
+        
+        .character-counter.error {
+            color: #ef4444;
+        }
+        
+        .btn-optimize {
+            width: 100%;
+            padding: 0.9rem 1rem;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            margin-top: 1rem;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .btn-optimize:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.4);
+        }
+        
+        .btn-optimize:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        .btn-optimize .spinner-border {
+            width: 1.2rem;
+            height: 1.2rem;
+            margin-right: 0.5rem;
+        }
+        
+        /* Right Column - Output */
+        .output-section {
+            background: white;
+            border-radius: 16px;
+            padding: 2rem;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+            min-height: 600px;
+        }
+        
+        /* Tabs */
+        .nav-tabs {
+            border-bottom: 2px solid var(--border-color);
+            margin-bottom: 2rem;
+        }
+        
+        .nav-tabs .nav-link {
+            color: var(--text-light);
+            border: none;
+            padding: 0.8rem 1.5rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .nav-tabs .nav-link.active {
+            color: var(--primary-color);
+            background: none;
+            border-bottom: 3px solid var(--primary-color);
+        }
+        
+        .nav-tabs .nav-link:hover {
+            color: var(--primary-color);
+            border: none;
+        }
+        
+        /* Tab Content */
+        .tab-pane {
+            animation: fadeIn 0.3s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .result-card {
+            background: var(--light-bg);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid var(--border-color);
+        }
+        
+        .result-card h4 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            color: var(--text-dark);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        
+        .result-card .optimized-text {
+            font-size: 1rem;
+            line-height: 1.7;
+            color: var(--text-dark);
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        
+        .btn-copy {
+            background: transparent;
+            border: 1px solid var(--primary-color);
+            color: var(--primary-color);
+            padding: 0.4rem 1rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+        
+        .btn-copy:hover {
+            background: var(--primary-color);
+            color: white;
+        }
+        
+        .btn-copy.copied {
+            background: #10b981;
+            border-color: #10b981;
+            color: white;
+        }
+        
+        .suggestions-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+        }
+        
+        .suggestions-list li {
+            padding: 0.8rem;
+            margin-bottom: 0.5rem;
+            background: white;
+            border-radius: 8px;
+            border-left: 4px solid var(--primary-color);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+        
+        .suggestions-list li:before {
+            content: "✓";
+            color: var(--primary-color);
+            font-weight: bold;
+            margin-right: 0.5rem;
+        }
+        
+        /* Templates */
+        .template-card {
+            background: var(--light-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .template-card:hover {
+            border-color: var(--primary-color);
+            transform: translateX(5px);
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.15);
+        }
+        
+        .template-card h5 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            color: var(--text-dark);
+        }
+        
+        .template-card p {
+            font-size: 0.9rem;
+            color: var(--text-light);
+            margin-bottom: 0.5rem;
+        }
+        
+        .template-category {
+            display: inline-block;
+            padding: 0.3rem 0.8rem;
+            background: var(--primary-color);
+            color: white;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        
+        /* History */
+        .history-item {
+            background: var(--light-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1.2rem;
+            margin-bottom: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .history-item:hover {
+            border-color: var(--primary-color);
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.15);
+        }
+        
+        .history-item-text {
+            font-size: 0.95rem;
+            color: var(--text-dark);
+            margin-bottom: 0.5rem;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        
+        .history-item-date {
+            font-size: 0.85rem;
+            color: var(--text-light);
+        }
+        
+        /* Alert Messages */
+        .alert-custom {
+            border-radius: 12px;
+            border: none;
+            padding: 1rem 1.5rem;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: var(--text-light);
+        }
+        
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+        
+        /* Loading State */
+        .loading-state {
+            text-align: center;
+            padding: 3rem 1rem;
+        }
+        
+        .loading-state .spinner-border {
+            width: 3rem;
+            height: 3rem;
+            color: var(--primary-color);
+        }
+        
+        /* Advanced Options */
+        .advanced-options-heading {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            font-size: 0.85rem;
+            margin-top: 0.9rem;
+            margin-bottom: 0.4rem;
+        }
+
+        .advanced-options-panel {
+            background: var(--light-bg);
+            padding: 0.9rem;
+            border-radius: 8px;
+            margin-top: 0.4rem;
+            border: 1px solid var(--border-color);
+        }
+        
+        .form-label-small {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 0.25rem;
+        }
+        
+        .form-select-sm {
+            font-size: 0.82rem;
+            padding: 0.45rem 0.7rem;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            transition: all 0.3s;
+        }
+        
+        .form-select-sm:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+        
+        /* Responsive */
+        @media (max-width: 992px) {
+            .editor-layout {
+                grid-template-columns: 1fr;
+            }
+            
+            .input-section {
+                position: relative;
+                top: 0;
+            }
+        }
+        /* Structured Prompt Grid */
+        .structured-prompt-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+            margin-top: 0.5rem;
+        }
+
+        .structured-row {
+            display: grid;
+            grid-template-columns: 170px 1fr;
+            gap: 0.75rem;
+            align-items: start;
+            padding: 0.55rem 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .structured-row:last-child {
+            border-bottom: none;
+        }
+
+        .structured-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--primary-color);
+            padding-top: 3px;
+        }
+
+        .structured-value {
+            font-size: 0.88rem;
+            color: var(--text-dark);
+            line-height: 1.55;
+        }
+    </style>
+{% endblock %}
+
+{% block content %}
+
+    <!-- Main Container -->
+    <div class="editor-container">
+        <h1 class="editor-title">
+            <i class="bi bi-pencil-square me-2"></i>Trình Soạn Thảo Prompt
+        </h1>
+        
+        <!-- Alert for messages -->
+        <div id="alertContainer"></div>
+        
+        <!-- Editor Layout -->
+        <div class="editor-layout">
+            <!-- Left Column - Input Section -->
+            <div class="input-section">
+                <h3><i class="bi bi-chat-left-text me-2"></i>Prompt Của Bạn</h3>
+                
+                <form id="promptForm">
+                    <textarea 
+                        id="promptInput" 
+                        class="prompt-textarea" 
+                        placeholder="Mô tả ý tưởng video của bạn ở đây... ví dụ: 'Hoàng hôn trên biển với ánh sáng kịch tính'"
+                        data-i18n-placeholder-vi="Mô tả ý tưởng video của bạn ở đây... ví dụ: 'Hoàng hôn trên biển với ánh sáng kịch tính'"
+                        data-i18n-placeholder-en="Describe your video idea here... for example: 'Sunset over the ocean with dramatic lighting'"
+                        maxlength="5000"
+                        required
+                    ></textarea>
+                    
+                    <div class="character-counter">
+                        <span id="charCount">0</span> / 5000 ký tự
+                    </div>
+                    
+                    <!-- Advanced Options (always visible) -->
+                    <div class="advanced-options-heading">
+                        <i class="bi bi-sliders"></i> Tùy chọn nâng cao
+                    </div>
+                    <div id="advancedOptions" class="advanced-options-panel">
+                        <div class="row g-2 mt-2">
+                            <div class="col-md-6">
+                                <label class="form-label-small">Phong cách</label>
+                                <select class="form-select form-select-sm" id="videoStyle">
+                                    <option value="">Tự động</option>
+                                    <option value="cinematic">Điện ảnh</option>
+                                    <option value="documentary">Phim tài liệu</option>
+                                    <option value="anime">Anime</option>
+                                    <option value="photorealistic">Thực tế</option>
+                                    <option value="stylized">Phong cách hóa</option>
+                                    <option value="abstract">Trừ tượng</option>
+                                    <option value="vintage">Cổ điển</option>
+                                    <option value="futuristic">Tương lai</option>
+                                    <option value="noir">Tối</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label-small">Tâm trạng</label>
+                                <select class="form-select form-select-sm" id="videoMood">
+                                    <option value="">Tự động</option>
+                                    <option value="dramatic">Kịch tính</option>
+                                    <option value="peaceful">Bình yên</option>
+                                    <option value="tense">Căng thẳng</option>
+                                    <option value="joyful">Vui vẻ</option>
+                                    <option value="melancholic">U sầu</option>
+                                    <option value="mysterious">Bí ẩn</option>
+                                    <option value="epic">Hoành tráng</option>
+                                    <option value="intimate">Thân mật</option>
+                                    <option value="surreal">Siêu thực</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label-small">Chuyển động camera</label>
+                                <select class="form-select form-select-sm" id="cameraMovement">
+                                    <option value="">Tự động</option>
+                                    <option value="static">Tĩnh</option>
+                                    <option value="pan">Quay ngang</option>
+                                    <option value="tilt">Quay dọc</option>
+                                    <option value="dolly">Dolly</option>
+                                    <option value="tracking">Theo dõi</option>
+                                    <option value="crane">Crane</option>
+                                    <option value="handheld">Cầm tay</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label-small">Ánh sáng</label>
+                                <select class="form-select form-select-sm" id="lighting">
+                                    <option value="">Tự động</option>
+                                    <option value="natural">Tự nhiên</option>
+                                    <option value="golden_hour">Giờ vàng</option>
+                                    <option value="studio">Studio</option>
+                                    <option value="dramatic">Kịch tính</option>
+                                    <option value="soft">Mềm</option>
+                                    <option value="neon">Neon</option>
+                                    <option value="backlit">Backlit</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label-small">Tỉ lệ khung hình</label>
+                                <select class="form-select form-select-sm" id="aspectRatio">
+                                    <option value="">Tự động</option>
+                                    <option value="16:9">16:9 (Ngang)</option>
+                                    <option value="9:16">9:16 (Dọc)</option>
+                                    <option value="1:1">1:1 (Vuông)</option>
+                                    <option value="4:3">4:3 (Cổ điển)</option>
+                                    <option value="21:9">21:9 (Điện ảnh)</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label-small">Thời lượng</label>
+                                <select class="form-select form-select-sm" id="duration">
+                                    <option value="">Tự động</option>
+                                    <option value="5s">5 giây</option>
+                                    <option value="10s">10 giây</option>
+                                    <option value="15s">15 giây</option>
+                                    <option value="30s">30 giây</option>
+                                    <option value="60s">60 giây</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" id="optimizeBtn" class="btn btn-optimize">
+                        <i class="bi bi-stars me-2"></i>Tối Ưu hóa với AI
+                    </button>
+                </form>
+                
+                <div class="mt-3 text-center">
+                    <small class="text-muted">
+                        Mẹo: Hãy cụ thể về góc máy, ánh sáng và tâm trạng để có kết quả tốt nhất
+                    </small>
+                </div>
+            </div>
+            
+            <!-- Right Column - Output Section -->
+            <div class="output-section">
+                <!-- Tabs -->
+                <ul class="nav nav-tabs" id="editorTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="result-tab" data-bs-toggle="tab" 
+                                data-bs-target="#result-pane" type="button" role="tab">
+                            <i class="bi bi-stars me-2"></i>Kết quả
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="templates-tab" data-bs-toggle="tab" 
+                                data-bs-target="#templates-pane" type="button" role="tab">
+                            <i class="bi bi-grid-3x3-gap me-2"></i>Mẫu
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="history-tab" data-bs-toggle="tab" 
+                                data-bs-target="#history-pane" type="button" role="tab">
+                            <i class="bi bi-clock-history me-2"></i>Lịch sử
+                        </button>
+                    </li>
+                </ul>
+                
+                <!-- Tab Content -->
+                <div class="tab-content" id="editorTabContent">
+                    <!-- Result Tab -->
+                    <div class="tab-pane fade show active" id="result-pane" role="tabpanel">
+                        <div id="resultContent">
+                            <div class="empty-state">
+                                <i class="bi bi-lightbulb"></i>
+                                <p>Nhập một prompt và nhấp "Tối ưu hóa với AI" để xem phép thuật xảy ra!</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Templates Tab -->
+                    <div class="tab-pane fade" id="templates-pane" role="tabpanel">
+                        <div id="templatesContent">
+                            <div class="loading-state">
+                                <div class="spinner-border" role="status">
+                                    <span class="visually-hidden">Đang tải...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- History Tab -->
+                    <div class="tab-pane fade" id="history-pane" role="tabpanel">
+                        <div id="historyContent">
+                            <div class="loading-state">
+                                <div class="spinner-border" role="status">
+                                    <span class="visually-hidden">Đang tải...</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+{% endblock %}
+
+{% block extra_js %}
+    <script>
+        let accessToken = localStorage.getItem('user_access_token');
+
+        // Configuration  (API_BASE_URL is declared in base.html — do not re-declare)
+        
+        // DOM Elements
+        const promptInput = document.getElementById('promptInput');
+        const charCount = document.getElementById('charCount');
+        const promptForm = document.getElementById('promptForm');
+        const optimizeBtn = document.getElementById('optimizeBtn');
+        const resultContent = document.getElementById('resultContent');
+        const templatesContent = document.getElementById('templatesContent');
+        const historyContent = document.getElementById('historyContent');
+        const alertContainer = document.getElementById('alertContainer');
+        let promptAuthGatePending = false;
+        let loadedTemplates = [];
+
+        function t(text) {
+            return typeof window.translateAppText === 'function'
+                ? window.translateAppText(text)
+                : text;
+        }
+
+        function applyEditorLanguage() {
+            const language = typeof window.getAppLanguage === 'function' ? window.getAppLanguage() : 'vi';
+
+            document.querySelectorAll('[data-i18n-placeholder-vi][data-i18n-placeholder-en]').forEach((el) => {
+                el.setAttribute(
+                    'placeholder',
+                    language === 'en' ? el.dataset.i18nPlaceholderEn : el.dataset.i18nPlaceholderVi
+                );
+            });
+
+            const selectTranslations = {
+                videoStyle: {
+                    '': ['Tự động', 'Auto'],
+                    cinematic: ['Điện ảnh', 'Cinematic'],
+                    documentary: ['Phim tài liệu', 'Documentary'],
+                    anime: ['Anime', 'Anime'],
+                    photorealistic: ['Thực tế', 'Photorealistic'],
+                    stylized: ['Phong cách hóa', 'Stylized'],
+                    abstract: ['Trừ tượng', 'Abstract'],
+                    vintage: ['Cổ điển', 'Vintage'],
+                    futuristic: ['Tương lai', 'Futuristic'],
+                    noir: ['Tối', 'Noir']
+                },
+                videoMood: {
+                    '': ['Tự động', 'Auto'],
+                    dramatic: ['Kịch tính', 'Dramatic'],
+                    peaceful: ['Bình yên', 'Peaceful'],
+                    tense: ['Căng thẳng', 'Tense'],
+                    joyful: ['Vui vẻ', 'Joyful'],
+                    melancholic: ['U sầu', 'Melancholic'],
+                    mysterious: ['Bí ẩn', 'Mysterious'],
+                    epic: ['Hoành tráng', 'Epic'],
+                    intimate: ['Thân mật', 'Intimate'],
+                    surreal: ['Siêu thực', 'Surreal']
+                },
+                cameraMovement: {
+                    '': ['Tự động', 'Auto'],
+                    static: ['Tĩnh', 'Static'],
+                    pan: ['Quay ngang', 'Pan'],
+                    tilt: ['Quay dọc', 'Tilt'],
+                    dolly: ['Dolly', 'Dolly'],
+                    tracking: ['Theo dõi', 'Tracking'],
+                    crane: ['Crane', 'Crane'],
+                    handheld: ['Cầm tay', 'Handheld']
+                },
+                lighting: {
+                    '': ['Tự động', 'Auto'],
+                    natural: ['Tự nhiên', 'Natural'],
+                    golden_hour: ['Giờ vàng', 'Golden hour'],
+                    studio: ['Studio', 'Studio'],
+                    dramatic: ['Kịch tính', 'Dramatic'],
+                    soft: ['Mềm', 'Soft'],
+                    neon: ['Neon', 'Neon'],
+                    backlit: ['Backlit', 'Backlit']
+                },
+                aspectRatio: {
+                    '': ['Tự động', 'Auto'],
+                    '16:9': ['16:9 (Ngang)', '16:9 (Landscape)'],
+                    '9:16': ['9:16 (Dọc)', '9:16 (Portrait)'],
+                    '1:1': ['1:1 (Vuông)', '1:1 (Square)'],
+                    '4:3': ['4:3 (Cổ điển)', '4:3 (Classic)'],
+                    '21:9': ['21:9 (Điện ảnh)', '21:9 (Cinematic)']
+                },
+                duration: {
+                    '': ['Tự động', 'Auto'],
+                    '5s': ['5 giây', '5 seconds'],
+                    '10s': ['10 giây', '10 seconds'],
+                    '15s': ['15 giây', '15 seconds'],
+                    '30s': ['30 giây', '30 seconds'],
+                    '60s': ['60 giây', '60 seconds']
+                }
+            };
+
+            Object.entries(selectTranslations).forEach(([selectId, options]) => {
+                const select = document.getElementById(selectId);
+                if (!select) return;
+
+                Array.from(select.options).forEach((option) => {
+                    const labels = options[option.value];
+                    if (!labels) return;
+                    option.textContent = language === 'en' ? labels[1] : labels[0];
+                });
+            });
+
+            if (Array.isArray(loadedTemplates) && loadedTemplates.length > 0 && templatesContent.querySelector('.template-card')) {
+                displayTemplates(loadedTemplates);
+            }
+        }
+
+        function localizeTemplate(template) {
+            const language = typeof window.getAppLanguage === 'function' ? window.getAppLanguage() : 'vi';
+            const templateTranslations = {
+                cinematic_landscape: {
+                    name: ['Phong cảnh điện ảnh', 'Cinematic Landscape'],
+                    category: ['Điện ảnh', 'Cinematic'],
+                    description: [
+                        'Những góc quay phong cảnh rộng đẹp mắt với chuyển động camera điện ảnh',
+                        'Wide sweeping shots of beautiful landscapes with cinematic camera movement'
+                    ],
+                    example_prompt: [
+                        'Cảnh quay drone từ trên cao, ánh sáng giờ vàng, lướt qua những đỉnh núi phủ sương, phối màu điện ảnh, chuyển động tiến chậm, chất lượng 4K, độ sâu trường ảnh rõ ràng',
+                        'Aerial drone shot, golden hour lighting, sweeping over misty mountain peaks, cinematic color grading, slow forward movement, 4K quality, depth of field'
+                    ]
+                },
+                portrait_closeup: {
+                    name: ['Chân dung cận cảnh', 'Portrait Close-up'],
+                    category: ['Điện ảnh', 'Cinematic'],
+                    description: [
+                        'Các cảnh chân dung gần gũi với ánh sáng chuyên nghiệp và độ sâu trường ảnh nông',
+                        'Intimate portrait shots with professional lighting and shallow depth of field'
+                    ],
+                    example_prompt: [
+                        'Chân dung cận cảnh, ánh sáng khuếch tán mềm, độ sâu trường ảnh nông với bokeh, chủ thể nhìn vào camera, camera tiến nhẹ, tông màu ấm, chất lượng điện ảnh',
+                        'Close-up portrait, soft diffused lighting, shallow depth of field with bokeh, subject looking into camera, slight camera push in, warm tones, cinematic quality'
+                    ]
+                },
+                product_showcase: {
+                    name: ['Trình diễn sản phẩm', 'Product Showcase'],
+                    category: ['Demo sản phẩm', 'Product Demo'],
+                    description: [
+                        'Trình bày sản phẩm chuyên nghiệp với chuyển động xoay mượt và ánh sáng studio',
+                        'Professional product presentation with smooth rotation and studio lighting'
+                    ],
+                    example_prompt: [
+                        'Sản phẩm xoay 360 độ trên nền trắng liền mạch, ánh sáng studio ba điểm, sạch sẽ và tối giản, chất lượng thương mại, 4K',
+                        '360-degree turntable rotation of product on white seamless background, three-point studio lighting, clean and minimal, commercial quality, 4K'
+                    ]
+                },
+                tutorial_demo: {
+                    name: ['Demo hướng dẫn', 'Tutorial Demo'],
+                    category: ['Hướng dẫn', 'Tutorial'],
+                    description: [
+                        'Các góc quay minh họa rõ ràng, hoàn hảo cho nội dung hướng dẫn',
+                        'Clear demonstration shots perfect for instructional content'
+                    ],
+                    example_prompt: [
+                        'Góc nhìn từ trên xuống cảnh đôi tay thao tác trên bàn, ánh sáng sáng rõ và đồng đều, quy trình hiển thị rõ ràng, camera cố định, nền gọn gàng',
+                        'Top-down view of hands working on desk, bright even lighting, clear visibility of process, stable camera, clean background'
+                    ]
+                },
+                time_lapse: {
+                    name: ['Tua nhanh thời gian', 'Time Lapse'],
+                    category: ['Điện ảnh', 'Cinematic'],
+                    description: [
+                        'Các cảnh tua nhanh thể hiện sự thay đổi theo thời gian',
+                        'Time-lapse sequences showing change over time'
+                    ],
+                    example_prompt: [
+                        'Cảnh tua nhanh đường chân trời thành phố từ hoàng hôn sang đêm, đèn dần bật sáng, mây chuyển động, camera khóa cố định',
+                        'Time-lapse of city skyline at sunset transitioning to night, lights turning on, clouds moving, stable locked camera position'
+                    ]
+                },
+                action_sequence: {
+                    name: ['Phân cảnh hành động', 'Action Sequence'],
+                    category: ['Điện ảnh', 'Cinematic'],
+                    description: [
+                        'Các cảnh hành động giàu năng lượng với chuyển động camera nhanh',
+                        'Dynamic action shots with fast camera movement'
+                    ],
+                    example_prompt: [
+                        'Phân cảnh hành động nhịp độ nhanh, camera động bám theo chủ thể, motion blur tạo cảm giác tốc độ, ánh sáng kịch tính, năng lượng cao',
+                        'Fast-paced action sequence, dynamic camera following subject, motion blur for speed effect, dramatic lighting, high energy'
+                    ]
+                },
+                product_lifestyle: {
+                    name: ['Sản phẩm trong đời sống', 'Product Lifestyle'],
+                    category: ['Demo sản phẩm', 'Product Demo'],
+                    description: [
+                        'Sản phẩm được thể hiện trong bối cảnh sử dụng thực tế',
+                        'Products shown in real-world usage scenarios'
+                    ],
+                    example_prompt: [
+                        'Sản phẩm trong bối cảnh đời sống tự nhiên, có người đang sử dụng, cảm giác chân thực gần gũi, ánh sáng tự nhiên, ngữ cảnh dễ liên hệ',
+                        'Product in natural lifestyle setting, person using product, authentic casual vibe, natural lighting, relatable context'
+                    ]
+                },
+                nature_macro: {
+                    name: ['Cận cảnh thiên nhiên', 'Nature Macro'],
+                    category: ['Điện ảnh', 'Cinematic'],
+                    description: [
+                        'Những cảnh cận siêu gần về thiên nhiên với chi tiết đẹp mắt',
+                        'Extreme close-ups of natural subjects with beautiful details'
+                    ],
+                    example_prompt: [
+                        'Cảnh macro giọt nước trên cánh hoa vào buổi sớm, độ sâu trường ảnh nông, ánh sáng tự nhiên mềm, bầu không khí yên bình',
+                        'Macro shot of water droplets on flower petals, morning dew, shallow depth of field, soft natural lighting, peaceful atmosphere'
+                    ]
+                }
+            };
+
+            const translated = templateTranslations[template.id];
+            if (!translated) {
+                return template;
+            }
+
+            return {
+                ...template,
+                name: language === 'en' ? translated.name[1] : translated.name[0],
+                category: language === 'en' ? translated.category[1] : translated.category[0],
+                description: language === 'en' ? translated.description[1] : translated.description[0],
+                example_prompt: language === 'en' ? translated.example_prompt[1] : translated.example_prompt[0]
+            };
+        }
+
+        function hasStoredAuthToken() {
+            return !!localStorage.getItem('user_access_token');
+        }
+
+        async function openAuthModalForPromptEntry() {
+            if (promptAuthGatePending) {
+                return;
+            }
+
+            promptAuthGatePending = true;
+
+            try {
+                if (typeof window.ensureAuthForProtectedAction === 'function') {
+                    const isAuthenticated = await window.ensureAuthForProtectedAction({
+                        onSuccess: () => {
+                            promptAuthGatePending = false;
+                            setTimeout(() => promptInput.focus(), 50);
+                        }
+                    });
+
+                    if (isAuthenticated) {
+                        promptAuthGatePending = false;
+                    } else {
+                        promptAuthGatePending = false;
+                    }
+                }
+            } catch (error) {
+                promptAuthGatePending = false;
+            }
+        }
+
+        // Character Counter
+        promptInput.addEventListener('input', () => {
+            const count = promptInput.value.length;
+            charCount.textContent = count;
+            
+            const counterEl = charCount.parentElement;
+            counterEl.classList.remove('warning', 'error');
+            
+            if (count > 4500) {
+                counterEl.classList.add('error');
+            } else if (count > 4000) {
+                counterEl.classList.add('warning');
+            }
+        });
+
+        promptInput.addEventListener('pointerdown', (e) => {
+            if (hasStoredAuthToken()) {
+                return;
+            }
+
+            e.preventDefault();
+            openAuthModalForPromptEntry();
+        });
+
+        promptInput.addEventListener('focus', () => {
+            if (hasStoredAuthToken()) {
+                return;
+            }
+
+            promptInput.blur();
+            openAuthModalForPromptEntry();
+        });
+        
+        // Show Alert
+        function showAlert(message, type = 'info') {
+            const alert = document.createElement('div');
+            alert.className = `alert alert-${type} alert-custom alert-dismissible fade show`;
+            alert.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            alertContainer.innerHTML = '';
+            alertContainer.appendChild(alert);
+            
+            setTimeout(() => {
+                alert.remove();
+            }, 5000);
+        }
+        
+        // API Helper
+        async function apiCall(endpoint, options = {}) {
+            // Always get fresh token from localStorage
+            accessToken = localStorage.getItem('user_access_token');
+            
+            const headers = {
+                'Content-Type': 'application/json',
+                ...options.headers
+            };
+            
+            if (accessToken) {
+                headers['Authorization'] = `Bearer ${accessToken}`;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE_URL}${endpoint}`, {
+                    ...options,
+                    headers
+                });
+                
+                if (response.status === 401 || response.status === 422) {
+                    // Token expired, invalid, or missing
+                    localStorage.removeItem('user_access_token');
+                    localStorage.removeItem('refresh_token');
+                    accessToken = null;
+                    
+                    const data = await response.json();
+                    showAlert(`Authentication error: ${data.message || t('Please log in again')}`, 'warning');
+                    if (typeof window.ensureAuthForProtectedAction === 'function') {
+                        await window.ensureAuthForProtectedAction({
+                            onSuccess: options.onAuthRequired || null
+                        });
+                    }
+                    return null;
+                }
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    // Create detailed error message
+                    const errorMsg = data.error || data.message || t('Request failed');
+                    const errorDetails = data.messages ? JSON.stringify(data.messages) : '';
+                    throw new Error(`${errorMsg}${errorDetails ? ': ' + errorDetails : ''}`);
+                }
+                
+                return data;
+            } catch (error) {
+                console.error('API Error:', error);
+                throw error;
+            }
+        }
+        
+        // Optimize Prompt
+        promptForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const canProceed = await window.ensureAuthForProtectedAction({
+                onSuccess: () => promptForm.requestSubmit()
+            });
+            if (!canProceed) {
+                showAlert(t('Vui lòng đăng nhập để tối ưu hóa prompt'), 'warning');
+                return;
+            }
+
+            const prompt = promptInput.value.trim();
+            
+            if (!prompt) {
+                showAlert(t('Vui lòng nhập một prompt'), 'warning');
+                return;
+            }
+            
+            if (prompt.length < 10) {
+                showAlert(t('Prompt quá ngắn. Vui lòng cung cấp thêm chi tiết.'), 'warning');
+                return;
+            }
+            
+            // Collect advanced options (always sent)
+            let requestData = {
+                prompt,
+                style: document.getElementById('videoStyle').value,
+                mood: document.getElementById('videoMood').value,
+                cameraMovement: document.getElementById('cameraMovement').value,
+                lighting: document.getElementById('lighting').value,
+                aspectRatio: document.getElementById('aspectRatio').value,
+                duration: document.getElementById('duration').value
+            };
+            
+            // Show loading state
+            optimizeBtn.disabled = true;
+            optimizeBtn.innerHTML = `
+                <span class="spinner-border spinner-border-sm me-2"></span>
+                ${t('Đang tối ưu hóa...')}
+            `;
+            
+            resultContent.innerHTML = `
+                <div class="loading-state">
+                    <div class="spinner-border" role="status"></div>
+                    <p class="mt-3">${t('AI đang tối ưu hóa prompt của bạn...')}</p>
+                </div>
+            `;
+            
+            try {
+                const data = await apiCall('/api/prompts/optimize', {
+                    method: 'POST',
+                    body: JSON.stringify(requestData),
+                    onAuthRequired: () => promptForm.requestSubmit()
+                });
+                
+                if (data && data.success) {
+                    displayResult(data);
+                    showAlert(t('Tối ưu hóa prompt thành công!'), 'success');
+                    
+                    // Reload history
+                    loadHistory();
+                } else {
+                    throw new Error(t('Tối ưu hóa thất bại'));
+                }
+            } catch (error) {
+                console.error('Optimization error:', error);
+                showAlert(`${t('Lỗi')}: ${error.message}`, 'danger');
+                resultContent.innerHTML = `
+                    <div class="empty-state">
+                        <i class="bi bi-exclamation-triangle"></i>
+                        <p>${t('Không thể tối ưu hóa prompt')}</p>
+                        <small class="text-muted">${error.message}</small>
+                    </div>
+                `;
+            } finally {
+                optimizeBtn.disabled = false;
+                optimizeBtn.innerHTML = `
+                    <i class="bi bi-stars me-2"></i>${t('Tối ưu hóa với AI')}
+                `;
+            }
+        });
+        
+        // Display Result
+        function displayResult(data) {
+            const optimized = data.optimized || data.optimized_prompt || '';
+            const structuredPrompt = data.structured_prompt || {};
+            const suggestions = data.suggestions || [];
+            const negative_prompt = data.negative_prompt || '';
+
+            const structuredLabels = {
+                subject:      t('Nhân vật chính'),
+                identity:     t('Ngoại hình'),
+                action:       t('Hành động'),
+                environment:  t('Môi trường / Cảnh'),
+                camera:       t('Camera / Góc quay'),
+                lighting:     t('Ánh sáng'),
+                mood:         t('Cảm xúc / Tâm trạng'),
+                visual_style: t('Phong cách hình ảnh'),
+                consistency:  t('Nhất quán nhân vật'),
+            };
+
+            const structuredRows = Object.entries(structuredLabels)
+                .filter(([key]) => structuredPrompt[key])
+                .map(([key, label]) => `
+                    <div class="structured-row">
+                        <span class="structured-label">${label}</span>
+                        <span class="structured-value">${escapeHtml(structuredPrompt[key])}</span>
+                    </div>
+                `).join('');
+
+            const structuredSection = structuredRows ? `
+                <div class="result-card">
+                    <h4><i class="bi bi-list-ul me-2"></i>${t('Cấu Trúc Prompt')}</h4>
+                    <div class="structured-prompt-grid">${structuredRows}</div>
+                </div>
+            ` : '';
+
+            resultContent.innerHTML = `
+                <div class="result-card">
+                    <h4>
+                        <span><i class="bi bi-stars me-2"></i>${t('Prompt Đã Tối Ưu Hóa')}</span>
+                        <button class="btn-copy" onclick="copyToClipboard(this.closest('.result-card').querySelector('.optimized-text').textContent, this)">
+                            <i class="bi bi-clipboard me-1"></i>${t('Sao chép')}
+                        </button>
+                    </h4>
+                    <div class="optimized-text">${escapeHtml(optimized)}</div>
+                </div>
+
+                ${structuredSection}
+
+                ${suggestions.length > 0 ? `
+                    <div class="result-card">
+                        <h4><i class="bi bi-lightbulb me-2"></i>${t('Gợi ý')}</h4>
+                        <ul class="suggestions-list">
+                            ${suggestions.map(s => `<li>${escapeHtml(s)}</li>`).join('')}
+                        </ul>
+                    </div>
+                ` : ''}
+
+                ${negative_prompt ? `
+                    <div class="result-card">
+                        <h4>
+                            <span><i class="bi bi-x-circle me-2"></i>${t('Prompt Phủ định')}</span>
+                            <button class="btn-copy" onclick="copyToClipboard(this.closest('.result-card').querySelector('.optimized-text').textContent, this)">
+                                <i class="bi bi-clipboard me-1"></i>${t('Sao chép')}
+                            </button>
+                        </h4>
+                        <div class="optimized-text">${escapeHtml(negative_prompt)}</div>
+                    </div>
+                ` : ''}
+
+                <button class="btn btn-primary w-100"
+                        data-prompt="${escapeHtml(optimized)}"
+                        onclick="generateVideo(this.dataset.prompt)">
+                    <i class="bi bi-play-circle me-2"></i>${t('Tạo Video với Veo3')}
+                </button>
+            `;
+        }
+
+        // Copy to Clipboard
+        function copyToClipboard(text, button) {
+            navigator.clipboard.writeText(text).then(() => {
+                const originalHTML = button.innerHTML;
+                button.innerHTML = `<i class="bi bi-check-lg me-1"></i>${t('Đã sao chép!')}`;
+                button.classList.add('copied');
+                
+                setTimeout(() => {
+                    button.innerHTML = originalHTML;
+                    button.classList.remove('copied');
+                }, 2000);
+            });
+        }
+        
+        // Generate Video
+        function generateVideo(prompt) {
+            // Store prompt and redirect to dashboard/video generation page
+            localStorage.setItem('video_prompt', prompt);
+            window.location.href = '/video-generator';
+        }
+        
+        // Load Templates
+        async function loadTemplates() {
+            try {
+                const data = await apiCall('/templates');
+                
+                if (data && data.templates) {
+                    loadedTemplates = data.templates;
+                    displayTemplates(data.templates);
+                }
+            } catch (error) {
+                templatesContent.innerHTML = `
+                    <div class="empty-state">
+                        <i class="bi bi-exclamation-triangle"></i>
+                        <p>${t('Không thể tải mẫu')}</p>
+                    </div>
+                `;
+            }
+        }
+        
+        // Display Templates
+        function displayTemplates(templates) {
+            loadedTemplates = Array.isArray(templates) ? templates : [];
+
+            if (templates.length === 0) {
+                templatesContent.innerHTML = `
+                    <div class="empty-state">
+                        <i class="bi bi-grid-3x3-gap"></i>
+                        <p>${t('Không có mẫu nào')}</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            templatesContent.innerHTML = templates.map((template) => {
+                const localizedTemplate = localizeTemplate(template);
+                return `
+                <div class="template-card" onclick="insertTemplate('${escapeHtml(localizedTemplate.example_prompt)}')">
+                    <span class="template-category">${escapeHtml(localizedTemplate.category)}</span>
+                    <h5>${escapeHtml(localizedTemplate.name)}</h5>
+                    <p>${escapeHtml(localizedTemplate.description)}</p>
+                </div>
+            `;
+            }).join('');
+        }
+        
+        // Insert Template
+        function insertTemplate(template) {
+            promptInput.value = template;
+            promptInput.dispatchEvent(new Event('input'));
+            
+            // Switch to result tab
+            document.getElementById('result-tab').click();
+            
+            showAlert(t('Mẫu đã được chèn! Nhấp "Tối ưu hóa với AI" để cải thiện nó.'), 'info');
+        }
+        
+        // Load History
+        async function loadHistory() {
+            if (!accessToken) {
+                historyContent.innerHTML = `
+                    <div class="empty-state">
+                        <i class="bi bi-person-lock"></i>
+                        <p>${t('Vui lòng đăng nhập để xem lịch sử')}</p>
+                        <button type="button" class="btn btn-primary mt-3" onclick="openAuthModal('login')">${t('Đăng nhập để tiếp tục')}</button>
+                    </div>
+                `;
+                return;
+            }
+            
+            try {
+                const data = await apiCall('/api/prompts?per_page=10');
+                
+                if (data && data.prompts) {
+                    displayHistory(data.prompts);
+                }
+            } catch (error) {
+                historyContent.innerHTML = `
+                    <div class="empty-state">
+                        <i class="bi bi-exclamation-triangle"></i>
+                        <p>${t('Không thể tải lịch sử')}</p>
+                    </div>
+                `;
+            }
+        }
+        
+        // Display History
+        function displayHistory(prompts) {
+            if (prompts.length === 0) {
+                historyContent.innerHTML = `
+                    <div class="empty-state">
+                        <i class="bi bi-clock-history"></i>
+                        <p>${t('Chưa có lịch sử prompt')}</p>
+                        <small>${t('Các prompt đã tối ưu hóa của bạn sẽ xuất hiện ở đây')}</small>
+                    </div>
+                `;
+                return;
+            }
+            
+            historyContent.innerHTML = prompts.map(prompt => `
+                <div class="history-item" onclick="loadPrompt(${prompt.id})">
+                    <div class="history-item-text">${escapeHtml(prompt.original_prompt)}</div>
+                    <div class="history-item-date">
+                        <i class="bi bi-clock me-1"></i>
+                        ${new Date(prompt.created_at).toLocaleDateString()}
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // Load Prompt
+        async function loadPrompt(promptId) {
+            try {
+                const data = await apiCall(`/api/prompts/${promptId}`);
+                
+                if (data && data.prompt) {
+                    promptInput.value = data.prompt.original_prompt;
+                    promptInput.dispatchEvent(new Event('input'));
+                    
+                    if (data.prompt.optimized_prompt) {
+                        displayResult({
+                            optimized_prompt: data.prompt.optimized_prompt,
+                            structured_prompt: data.prompt.structured_prompt || {},
+                            suggestions: data.prompt.suggestions,
+                            negative_prompt: data.prompt.negative_prompt || ''
+                        });
+                    }
+                    
+                    // Switch to result tab
+                    document.getElementById('result-tab').click();
+                    
+                    showAlert(t('Prompt đã tải từ lịch sử'), 'success');
+                }
+            } catch (error) {
+                showAlert(t('Không thể tải prompt'), 'danger');
+            }
+        }
+        
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            applyEditorLanguage();
+
+            // If opened from dashboard edit button, preload selected prompt.
+            const urlParams = new URLSearchParams(window.location.search);
+            const promptIdParam = urlParams.get('prompt_id');
+            if (promptIdParam && accessToken) {
+                const promptId = Number(promptIdParam);
+                if (Number.isInteger(promptId) && promptId > 0) {
+                    loadPrompt(promptId);
+                }
+            }
+            
+            // Load templates when templates tab is shown
+            document.getElementById('templates-tab').addEventListener('shown.bs.tab', () => {
+                if (templatesContent.querySelector('.loading-state')) {
+                    loadTemplates();
+                }
+            });
+            
+            // Load history when history tab is shown
+            document.getElementById('history-tab').addEventListener('shown.bs.tab', () => {
+                if (historyContent.querySelector('.loading-state')) {
+                    loadHistory();
+                }
+            });
+        });
+
+        window.addEventListener('languagechange', applyEditorLanguage);
+    </script>
+
+{% endblock %}

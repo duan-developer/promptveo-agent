@@ -1,0 +1,320 @@
+.contact-page {
+    --ct-bg: #f6f8fc;
+    --ct-surface: #ffffff;
+    --ct-text: #111827;
+    --ct-muted: #5b687f;
+    --ct-border: #e3e8f2;
+    --ct-primary: #4f46e5;
+    --ct-primary-dark: #3f37c9;
+    --ct-soft: #eef2ff;
+    --ct-radius: 16px;
+    --ct-radius-lg: 24px;
+    --ct-shadow: 0 14px 30px rgba(15, 23, 42, 0.07);
+    background: var(--ct-bg);
+    color: var(--ct-text);
+}
+
+.ct-container {
+    width: min(1140px, calc(100% - 3rem));
+    margin: 0 auto;
+}
+
+.ct-hero {
+    padding: 4.4rem 0 2.6rem;
+    text-align: center;
+    background:
+        radial-gradient(circle at 16% 16%, rgba(79, 70, 229, 0.10), transparent 30%),
+        radial-gradient(circle at 88% 20%, rgba(59, 130, 246, 0.10), transparent 28%),
+        linear-gradient(180deg, #fbfcff 0%, #f6f8fc 100%);
+}
+
+
+
+.ct-hero h1 {
+    margin: 0.95rem 0 0.75rem;
+    font-size: clamp(2rem, 3.8vw, 3rem);
+    letter-spacing: -0.02em;
+    line-height: 1.18;
+}
+
+.ct-hero p {
+    margin: 0 auto;
+    max-width: 64ch;
+    color: var(--ct-muted);
+    line-height: 1.74;
+    font-size: 1.02rem;
+}
+
+.ct-info {
+    padding: 0.8rem 0 1.1rem;
+}
+
+.ct-info-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.85rem;
+}
+
+.ct-info-card {
+    background: #fff;
+    border: 1px solid var(--ct-border);
+    border-radius: var(--ct-radius);
+    padding: 1.15rem;
+    box-shadow: var(--ct-shadow);
+}
+
+.ct-info-card .icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    display: grid;
+    place-items: center;
+    background: var(--ct-soft);
+    color: var(--ct-primary);
+    margin-bottom: 0.68rem;
+}
+
+.ct-info-card h3 {
+    margin: 0;
+    font-size: 0.98rem;
+}
+
+.ct-info-card p {
+    margin: 0.35rem 0 0.3rem;
+    color: #2f3a4a;
+    font-weight: 500;
+    font-size: 0.9rem;
+}
+
+.ct-info-card small {
+    color: #62708a;
+    line-height: 1.5;
+}
+
+.ct-main {
+    padding: 2.2rem 0;
+}
+
+.ct-main-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 0.75fr;
+    gap: 0.95rem;
+    align-items: start;
+}
+
+.ct-form-card {
+    background: #fff;
+    border: 1px solid var(--ct-border);
+    border-radius: var(--ct-radius-lg);
+    padding: 1.4rem;
+    box-shadow: var(--ct-shadow);
+}
+
+.ct-form-card header h2 {
+    margin: 0;
+    font-size: 1.5rem;
+    letter-spacing: -0.01em;
+}
+
+.ct-form-card header p {
+    margin: 0.5rem 0 0;
+    color: var(--ct-muted);
+    line-height: 1.65;
+}
+
+.ct-form {
+    margin-top: 1.2rem;
+    display: grid;
+    gap: 0.95rem;
+}
+
+.ct-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+}
+
+.field {
+    display: grid;
+    gap: 0.4rem;
+}
+
+.field label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: #1b2533;
+}
+
+.field label span {
+    color: #dc2626;
+}
+
+.field input,
+.field select,
+.field textarea {
+    width: 100%;
+    border: 1.6px solid #d8e0ee;
+    border-radius: 12px;
+    padding: 0.72rem 0.88rem;
+    font-size: 0.93rem;
+    color: #1f2937;
+    background: #fff;
+    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.field select {
+    appearance: none;
+    background-image: linear-gradient(45deg, transparent 50%, #8a95ab 50%), linear-gradient(135deg, #8a95ab 50%, transparent 50%);
+    background-position: calc(100% - 18px) calc(1em + 2px), calc(100% - 13px) calc(1em + 2px);
+    background-size: 5px 5px, 5px 5px;
+    background-repeat: no-repeat;
+}
+
+.field textarea {
+    resize: vertical;
+    min-height: 150px;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+    outline: none;
+    border-color: var(--ct-primary);
+    box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.12);
+}
+
+.field input.is-invalid,
+.field select.is-invalid,
+.field textarea.is-invalid {
+    border-color: #dc2626;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
+}
+
+.ct-submit {
+    border: none;
+    border-radius: 12px;
+    padding: 0.82rem 1rem;
+    font-size: 0.96rem;
+    font-weight: 600;
+    color: #fff;
+    background: linear-gradient(135deg, var(--ct-primary), #615ce9);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.48rem;
+    transition: transform 0.18s ease, opacity 0.18s ease;
+}
+
+.ct-submit:hover {
+    transform: translateY(-2px);
+    opacity: 0.96;
+}
+
+.ct-side {
+    display: grid;
+    gap: 0.8rem;
+}
+
+.ct-help-card {
+    background: #fff;
+    border: 1px solid var(--ct-border);
+    border-radius: var(--ct-radius);
+    padding: 1.05rem;
+    box-shadow: var(--ct-shadow);
+}
+
+.ct-help-card h3 {
+    margin: 0;
+    font-size: 1rem;
+}
+
+.ct-help-card ul {
+    list-style: none;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    display: grid;
+    gap: 0.65rem;
+}
+
+.ct-help-card li {
+    display: flex;
+    gap: 0.5rem;
+    line-height: 1.55;
+    font-size: 0.9rem;
+    color: #5a6780;
+}
+
+.ct-help-card i {
+    color: #4b57da;
+}
+
+.ct-help-card p {
+    margin: 0.7rem 0 0;
+    color: #5a6780;
+    line-height: 1.65;
+    font-size: 0.9rem;
+}
+
+.ct-help-card.soft {
+    background: #f9fbff;
+}
+
+.ct-reassure {
+    padding: 0.9rem 0 4.1rem;
+}
+
+.ct-reassure-card {
+    background: #ffffff;
+    border: 1px solid var(--ct-border);
+    border-radius: var(--ct-radius-lg);
+    padding: 1.45rem;
+    box-shadow: var(--ct-shadow);
+    text-align: center;
+}
+
+.ct-reassure-card h2 {
+    margin: 0;
+    font-size: clamp(1.24rem, 2.4vw, 1.8rem);
+    letter-spacing: -0.01em;
+}
+
+.ct-reassure-card p {
+    margin: 0.7rem auto 0;
+    max-width: 64ch;
+    color: var(--ct-muted);
+    line-height: 1.7;
+}
+
+@media (max-width: 1020px) {
+    .ct-main-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .ct-side {
+        grid-template-columns: 1fr 1fr;
+    }
+}
+
+@media (max-width: 820px) {
+    .ct-info-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .ct-row {
+        grid-template-columns: 1fr;
+    }
+
+    .ct-side {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 640px) {
+    .ct-container {
+        width: min(1140px, calc(100% - 1.4rem));
+    }
+
+    .ct-form-card {
+        padding: 1rem;
+    }
+}

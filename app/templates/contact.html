@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+{% block title %}Liên hệ - PromptVeo{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/contact.css') }}">
+{% endblock %}
+
+{% block content %}
+<main class="contact-page">
+    <section class="ct-hero">
+        <div class="ct-container">
+           
+            <h1>Liên hệ với chúng tôi</h1>
+            <p>Nếu bạn cần hỗ trợ kỹ thuật, góp ý tính năng hoặc có câu hỏi về tài khoản, đội ngũ PromptVeo luôn sẵn sàng phản hồi.</p>
+        </div>
+    </section>
+
+    <section class="ct-info">
+        <div class="ct-container ct-info-grid">
+            <article class="ct-info-card">
+                <div class="icon"><i class="bi bi-envelope"></i></div>
+                <h3>Email hỗ trợ</h3>
+                <p>support@promptveo.ai</p>
+                <small>Phù hợp cho câu hỏi chung và hỗ trợ tài khoản</small>
+            </article>
+            <article class="ct-info-card">
+                <div class="icon"><i class="bi bi-tools"></i></div>
+                <h3>Hỗ trợ kỹ thuật</h3>
+                <p>team@promptveo.ai</p>
+                <small>Khi gặp lỗi hệ thống, render hoặc API</small>
+            </article>
+            <article class="ct-info-card">
+                <div class="icon"><i class="bi bi-clock-history"></i></div>
+                <h3>Thời gian phản hồi</h3>
+                <p>Trung bình 4-8 giờ làm việc</p>
+                <small>Ưu tiên ticket kỹ thuật có thông tin chi tiết</small>
+            </article>
+        </div>
+    </section>
+
+    <section class="ct-main">
+        <div class="ct-container ct-main-grid">
+            <article class="ct-form-card">
+                <header>
+                    <h2>Gửi tin nhắn</h2>
+                    <p>Điền thông tin bên dưới, chúng tôi sẽ phản hồi sớm nhất có thể.</p>
+                </header>
+
+                <form method="POST" action="{{ url_for('main.contact') }}" novalidate class="ct-form" id="contactForm">
+                    <div class="ct-row">
+                        <div class="field">
+                            <label for="name">Họ và tên <span>*</span></label>
+                            <input type="text" id="name" name="name" placeholder="Nguyễn Văn A" data-i18n-placeholder-vi="Nguyễn Văn A" data-i18n-placeholder-en="John Doe" required>
+                        </div>
+                        <div class="field">
+                            <label for="email">Email <span>*</span></label>
+                            <input type="email" id="email" name="email" placeholder="ban@email.com" data-i18n-placeholder-vi="ban@email.com" data-i18n-placeholder-en="you@email.com" required>
+                        </div>
+                    </div>
+
+                    <div class="field">
+                        <label for="subject">Chủ đề <span>*</span></label>
+                        <select id="subject" name="subject" required>
+                            <option value="" disabled selected data-vi="Chọn chủ đề bạn cần hỗ trợ" data-en="Choose the topic you need help with">Chọn chủ đề bạn cần hỗ trợ</option>
+                            <option value="support" data-vi="Hỗ trợ kỹ thuật" data-en="Technical support">Hỗ trợ kỹ thuật</option>
+                            <option value="billing" data-vi="Thanh toán &amp; tài khoản" data-en="Billing &amp; account">Thanh toán &amp; tài khoản</option>
+                            <option value="feature" data-vi="Góp ý tính năng" data-en="Feature feedback">Góp ý tính năng</option>
+                            <option value="partnership" data-vi="Hợp tác" data-en="Partnership">Hợp tác</option>
+                            <option value="other" data-vi="Khác" data-en="Other">Khác</option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="message">Nội dung tin nhắn <span>*</span></label>
+                        <textarea id="message" name="message" rows="6" placeholder="Mô tả rõ vấn đề hoặc câu hỏi của bạn để chúng tôi hỗ trợ nhanh hơn..." data-i18n-placeholder-vi="Mô tả rõ vấn đề hoặc câu hỏi của bạn để chúng tôi hỗ trợ nhanh hơn..." data-i18n-placeholder-en="Describe your issue or question clearly so we can help you faster..." required></textarea>
+                    </div>
+
+                    <button type="submit" class="ct-submit">
+                        <i class="bi bi-send"></i>
+                        Gửi tin nhắn
+                    </button>
+                </form>
+            </article>
+
+            <aside class="ct-side">
+                <div class="ct-help-card">
+                    <h3>Chúng tôi có thể hỗ trợ gì?</h3>
+                    <ul>
+                        <li><i class="bi bi-check2"></i>Cài đặt và sử dụng trình soạn thảo prompt</li>
+                        <li><i class="bi bi-check2"></i>Xử lý lỗi tạo video hoặc trạng thái video</li>
+                        <li><i class="bi bi-check2"></i>Hỗ trợ tài khoản, gói dịch vụ và thanh toán</li>
+                        <li><i class="bi bi-check2"></i>Tiếp nhận góp ý để cải thiện sản phẩm</li>
+                    </ul>
+                </div>
+                <div class="ct-help-card soft">
+                    <h3>Mẹo để được hỗ trợ nhanh</h3>
+                    <p>Hãy mô tả rõ bối cảnh, bước thực hiện và thông báo lỗi (nếu có). Thông tin càng cụ thể, phản hồi càng nhanh và chính xác.</p>
+                </div>
+            </aside>
+        </div>
+    </section>
+
+    <section class="ct-reassure">
+        <div class="ct-container">
+            <div class="ct-reassure-card">
+                <h2>Mỗi phản hồi của bạn đều giúp PromptVeo tốt hơn.</h2>
+                <p>Chúng tôi đọc và xử lý từng yêu cầu một cách nghiêm túc để trải nghiệm của bạn ngày càng mượt mà hơn.</p>
+            </div>
+        </div>
+    </section>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    function applyContactLanguage() {
+        const language = typeof window.getAppLanguage === 'function' ? window.getAppLanguage() : 'vi';
+
+        document.querySelectorAll('[data-i18n-placeholder-vi][data-i18n-placeholder-en]').forEach((el) => {
+            el.setAttribute(
+                'placeholder',
+                language === 'en' ? el.dataset.i18nPlaceholderEn : el.dataset.i18nPlaceholderVi
+            );
+        });
+
+        document.querySelectorAll('#subject option[data-vi][data-en]').forEach((option) => {
+            option.textContent = language === 'en' ? option.dataset.en : option.dataset.vi;
+        });
+    }
+
+    const contactForm = document.getElementById('contactForm');
+    if (contactForm) {
+        contactForm.addEventListener('submit', function (e) {
+            const requiredFields = this.querySelectorAll('[required]');
+            let isValid = true;
+            requiredFields.forEach(function (field) {
+                const value = field.value ? field.value.trim() : '';
+                if (!value) {
+                    field.classList.add('is-invalid');
+                    isValid = false;
+                } else {
+                    field.classList.remove('is-invalid');
+                }
+            });
+            if (!isValid) {
+                e.preventDefault();
+            }
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', applyContactLanguage);
+    window.addEventListener('languagechange', applyContactLanguage);
+</script>
+{% endblock %}

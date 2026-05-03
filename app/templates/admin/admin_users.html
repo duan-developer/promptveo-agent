@@ -1,0 +1,251 @@
+{% extends "admin/admin_base.html" %}
+
+{% block title %}Người dùng{% endblock %}
+{% block page_eyebrow %}User administration{% endblock %}
+{% block page_title %}Users{% endblock %}
+{% block page_subtitle %}Tìm kiếm, khóa, mở khóa và xóa người dùng với giao diện quản trị rõ ràng và dễ rà soát.{% endblock %}
+{% block page_actions %}
+<div class="panel-actions">
+    <button class="btn btn-admin-secondary" onclick="loadUsers(currentPage)">
+        <i class="bi bi-arrow-repeat"></i> Tải lại
+    </button>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="admin-page-grid">
+    <section class="admin-toolbar">
+        <div class="panel-header" style="margin-bottom: 20px;">
+            <div class="panel-title-wrap">
+                <div class="panel-title-icon"><i class="bi bi-funnel-fill"></i></div>
+                <div>
+                    <div class="panel-eyebrow">Filter users</div>
+                    <h2 class="panel-title">Bộ lọc người dùng</h2>
+                    <p class="panel-subtitle">Tìm kiếm theo username hoặc email, sau đó lọc nhanh trạng thái tài khoản.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="toolbar-grid">
+            <div class="toolbar-col-6">
+                <label class="toolbar-label" for="searchInput">Search account</label>
+                <div class="input-shell">
+                    <span class="input-shell-icon"><i class="bi bi-search"></i></span>
+                    <input type="text" class="form-control with-icon" id="searchInput" placeholder="Tìm theo username hoặc email">
+                </div>
+            </div>
+            <div class="toolbar-col-3">
+                <label class="toolbar-label" for="lockedFilter">Status</label>
+                <select class="form-select" id="lockedFilter">
+                    <option value="">Tất cả người dùng</option>
+                    <option value="false">Đang hoạt động</option>
+                    <option value="true">Đang bị khóa</option>
+                </select>
+            </div>
+            <div class="toolbar-col-3">
+                <label class="toolbar-label">&nbsp;</label>
+                <button class="btn btn-admin w-100" onclick="loadUsers(1)">
+                    <i class="bi bi-search"></i> Áp dụng bộ lọc
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <section class="admin-table-shell">
+        <div class="admin-table-header">
+            <div>
+                <div class="panel-eyebrow">Directory</div>
+                <h2 class="panel-title">Danh sách người dùng</h2>
+            </div>
+            <div class="pagination-info" id="paginationInfo">Đang tải dữ liệu...</div>
+        </div>
+
+        <div class="admin-table-scroller">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Người dùng</th>
+                        <th>Email</th>
+                        <th>Prompts</th>
+                        <th>Videos</th>
+                        <th>Joined</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="usersTableBody"></tbody>
+            </table>
+        </div>
+
+        <div class="pagination-shell">
+            <ul class="pagination" id="pagination"></ul>
+        </div>
+    </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    let currentPage = 1;
+    const perPage = 20;
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadUsers();
+        document.getElementById('searchInput').addEventListener('keypress', (event) => {
+            if (event.key === 'Enter') {
+                loadUsers(1);
+            }
+        });
+    });
+
+    function getUserInitial(username) {
+        return username ? String(username).trim().charAt(0).toUpperCase() : '?';
+    }
+
+    async function loadUsers(page = 1) {
+        currentPage = page;
+        const tbody = document.getElementById('usersTableBody');
+        LoadingState.table(tbody, 8);
+
+        try {
+            const params = {
+                page: currentPage,
+                per_page: perPage
+            };
+
+            const search = document.getElementById('searchInput').value.trim();
+            const locked = document.getElementById('lockedFilter').value;
+
+            if (search) params.search = search;
+            if (locked) params.locked = locked;
+
+            const data = await api.get('/users', params);
+            if (!data.success) {
+                throw new Error(data.error || 'Không thể tải danh sách người dùng');
+            }
+
+            renderUsers(data.users || []);
+            PaginationRenderer.render(document.getElementById('pagination'), data.pagination, loadUsers);
+            PaginationRenderer.renderInfo(document.getElementById('paginationInfo'), data.pagination, 'người dùng');
+        } catch (error) {
+            console.error('Error loading users:', error);
+            EmptyState.table(tbody, 8, 'Không thể tải người dùng', error.message, 'bi-exclamation-octagon');
+            toast.error(error.message || 'Không thể tải danh sách người dùng');
+        }
+    }
+
+    function renderUsers(users) {
+        const tbody = document.getElementById('usersTableBody');
+
+        if (!users.length) {
+            EmptyState.table(tbody, 8, 'Không có người dùng phù hợp', 'Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm.', 'bi-people');
+            return;
+        }
+
+        tbody.innerHTML = users.map((user) => `
+            <tr>
+                <td><span class="code-pill">#${user.id}</span></td>
+                <td>
+                    <div class="identity-cell">
+                        <span class="identity-avatar">${getUserInitial(user.username)}</span>
+                        <div>
+                            <div class="identity-title">${user.username}</div>
+                            <div class="identity-meta">${user.is_admin ? '<span class="badge badge-admin">Admin</span>' : 'Member account'}</div>
+                        </div>
+                    </div>
+                </td>
+                <td class="inline-muted">${user.email}</td>
+                <td>${user.total_prompts || 0}</td>
+                <td>${user.total_videos || 0}</td>
+                <td class="inline-muted">${user.created_at ? user.created_at.substring(0, 10) : 'N/A'}</td>
+                <td>${user.is_locked ? '<span class="status-badge status-locked"><i class="bi bi-lock-fill"></i> Locked</span>' : '<span class="status-badge status-active"><i class="bi bi-check-circle-fill"></i> Active</span>'}</td>
+                <td>
+                    ${user.is_admin ? `
+                        <span class="action-note">
+                            <i class="bi bi-shield-lock"></i> Không chỉnh sửa admin
+                        </span>
+                    ` : `
+                        <div class="table-actions">
+                            ${user.is_locked
+                                ? `<button class="btn btn-sm btn-success" onclick="unlockUser(${user.id})"><i class="bi bi-unlock"></i> Mở khóa</button>`
+                                : `<button class="btn btn-sm btn-outline-danger" onclick="lockUser(${user.id})"><i class="bi bi-lock"></i> Khóa</button>`
+                            }
+                            <button class="btn btn-sm btn-outline-danger" onclick="deleteUser(${user.id}, '${user.username.replace(/'/g, "\\'")}')">
+                                <i class="bi bi-trash"></i> Xóa
+                            </button>
+                        </div>
+                    `}
+                </td>
+            </tr>
+        `).join('');
+    }
+
+    async function lockUser(userId) {
+        confirmModal.show({
+            title: 'Khóa tài khoản',
+            message: 'Người dùng sẽ không thể truy cập hệ thống cho đến khi được mở khóa lại.',
+            confirmText: 'Khóa người dùng',
+            confirmClass: 'btn-outline-danger',
+            onConfirm: async () => {
+                try {
+                    const data = await api.post(`/users/${userId}/lock`);
+                    if (!data.success) {
+                        throw new Error(data.error || 'Không thể khóa người dùng');
+                    }
+                    toast.success('Đã khóa người dùng');
+                    loadUsers(currentPage);
+                } catch (error) {
+                    console.error('Error locking user:', error);
+                    toast.error(error.message || 'Không thể khóa người dùng');
+                }
+            }
+        });
+    }
+
+    async function unlockUser(userId) {
+        confirmModal.show({
+            title: 'Mở khóa tài khoản',
+            message: 'Người dùng sẽ có thể đăng nhập và sử dụng nền tảng trở lại.',
+            confirmText: 'Mở khóa',
+            confirmClass: 'btn-success',
+            onConfirm: async () => {
+                try {
+                    const data = await api.post(`/users/${userId}/unlock`);
+                    if (!data.success) {
+                        throw new Error(data.error || 'Không thể mở khóa người dùng');
+                    }
+                    toast.success('Đã mở khóa người dùng');
+                    loadUsers(currentPage);
+                } catch (error) {
+                    console.error('Error unlocking user:', error);
+                    toast.error(error.message || 'Không thể mở khóa người dùng');
+                }
+            }
+        });
+    }
+
+    async function deleteUser(userId, username) {
+        confirmModal.show({
+            title: 'Xóa người dùng',
+            message: `Bạn sắp xóa vĩnh viễn <strong>${username}</strong> cùng toàn bộ prompts và videos liên quan. Hành động này không thể hoàn tác.`,
+            confirmText: 'Xóa vĩnh viễn',
+            confirmClass: 'btn-outline-danger',
+            onConfirm: async () => {
+                try {
+                    const data = await api.delete(`/users/${userId}`);
+                    if (!data.success) {
+                        throw new Error(data.message || data.error || 'Không thể xóa người dùng');
+                    }
+
+                    toast.success(`Đã xóa ${username}. Prompts: ${data.stats_deleted?.total_prompts || 0}, Videos: ${data.stats_deleted?.total_videos || 0}`);
+                    loadUsers(currentPage);
+                } catch (error) {
+                    console.error('Error deleting user:', error);
+                    toast.error(error.message || 'Không thể xóa người dùng');
+                }
+            }
+        });
+    }
+</script>
+{% endblock %}

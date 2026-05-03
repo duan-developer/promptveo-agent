@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Quản Trị Hệ Thống{% endblock %} - PromptVeo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/admin.css') }}">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='image/logo-remark.png') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='image/logo-remark.png') }}" type="image/png">
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="admin-shell-body">
+    <div class="admin-shell" id="adminShell">
+        <aside class="admin-sidebar" id="adminSidebar">
+            <div class="admin-sidebar-top">
+                <a href="{{ url_for('admin.admin_dashboard') }}" class="admin-brand">
+                    <div class="admin-brand-mark">
+                        <i class="bi bi-stars"></i>
+                    </div>
+                    <div class="admin-brand-copy">
+                        <span class="admin-brand-title">PromptVeo</span>
+                        <span class="admin-brand-subtitle">Khu vực quản trị</span>
+                    </div>
+                </a>
+
+                <div class="admin-sidebar-section">
+                    <div class="admin-sidebar-label">Điều hướng</div>
+                    <nav class="admin-sidebar-nav">
+                        <a href="{{ url_for('admin.admin_dashboard') }}"
+                           class="admin-sidebar-link {% if request.endpoint == 'admin.admin_dashboard' %}active{% endif %}">
+                            <span class="admin-sidebar-icon"><i class="bi bi-grid-1x2-fill"></i></span>
+                            <span class="admin-sidebar-text">Tổng quan</span>
+                        </a>
+                        <a href="{{ url_for('admin.admin_users') }}"
+                           class="admin-sidebar-link {% if request.endpoint == 'admin.admin_users' %}active{% endif %}">
+                            <span class="admin-sidebar-icon"><i class="bi bi-people-fill"></i></span>
+                            <span class="admin-sidebar-text">Người dùng</span>
+                        </a>
+                        <a href="{{ url_for('admin.admin_prompts') }}"
+                           class="admin-sidebar-link {% if request.endpoint == 'admin.admin_prompts' %}active{% endif %}">
+                            <span class="admin-sidebar-icon"><i class="bi bi-chat-square-text-fill"></i></span>
+                            <span class="admin-sidebar-text">Prompt</span>
+                        </a>
+                        <a href="{{ url_for('admin.admin_videos') }}"
+                           class="admin-sidebar-link {% if request.endpoint == 'admin.admin_videos' %}active{% endif %}">
+                            <span class="admin-sidebar-icon"><i class="bi bi-play-btn-fill"></i></span>
+                            <span class="admin-sidebar-text">Video</span>
+                        </a>
+                    </nav>
+                </div>
+
+                <div class="admin-sidebar-section">
+                    <div class="admin-sidebar-label">Hệ thống</div>
+                    <div class="admin-sidebar-card">
+                        <div class="admin-sidebar-card-icon">
+                            <i class="bi bi-shield-check"></i>
+                        </div>
+                        <div>
+                            <div class="admin-sidebar-card-title">Truy cập quản trị an toàn</div>
+                            <div class="admin-sidebar-card-text">Theo dõi người dùng, prompt và video tạo ra trong một không gian tập trung.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="admin-sidebar-bottom">
+                <div class="dropdown">
+                    <button class="admin-profile-trigger" type="button" id="adminProfileDropdown" data-bs-toggle="dropdown" aria-expanded="false">
+                        <span class="admin-profile-avatar">
+                            {% if user and user.username %}
+                                {{ user.username[:1] | upper }}
+                            {% else %}
+                                A
+                            {% endif %}
+                        </span>
+                        <span class="admin-profile-copy">
+                            <strong>{% if user %}{{ user.username }}{% else %}Quản trị viên{% endif %}</strong>
+                            <small>Quản trị viên hệ thống</small>
+                        </span>
+                        <i class="bi bi-chevron-up admin-profile-chevron"></i>
+                    </button>
+                    <ul class="dropdown-menu admin-dropdown-menu" aria-labelledby="adminProfileDropdown">
+                        <li class="admin-dropdown-heading">Tác vụ nhanh</li>
+                        <li>
+                            <a href="{{ url_for('admin.admin_dashboard') }}" class="dropdown-item admin-dropdown-item">
+                                <i class="bi bi-grid-1x2-fill"></i> Bảng điều khiển
+                            </a>
+                        </li>
+                        <li>
+                            <a href="/" class="dropdown-item admin-dropdown-item">
+                                <i class="bi bi-house-door"></i> Về trang chủ
+                            </a>
+                        </li>
+                        <li><hr class="dropdown-divider"></li>
+                        <li>
+                            <a href="#" class="dropdown-item admin-dropdown-item admin-dropdown-danger" onclick="handleAdminLogout(event)">
+                                <i class="bi bi-box-arrow-right"></i> Đăng xuất
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </aside>
+
+        <div class="admin-sidebar-overlay" id="adminSidebarOverlay" aria-hidden="true"></div>
+
+        <div class="admin-main">
+            <header class="admin-topbar">
+                <div class="admin-topbar-left">
+                    <button class="admin-sidebar-toggle" type="button" id="adminSidebarToggle" aria-label="Mở menu quản trị">
+                        <i class="bi bi-list"></i>
+                    </button>
+                    <div>
+                        <div class="admin-topbar-eyebrow">{% block page_eyebrow %}Khu vực quản trị{% endblock %}</div>
+                        <h1 class="admin-topbar-title">{% block page_title %}Bảng điều khiển{% endblock %}</h1>
+                        <p class="admin-topbar-subtitle">{% block page_subtitle %}Quản lý dữ liệu và vận hành hệ thống PromptVeo.{% endblock %}</p>
+                    </div>
+                </div>
+                <div class="admin-topbar-right">
+                    {% block page_actions %}
+                    <a href="{{ url_for('admin.admin_dashboard') }}" class="btn btn-admin-secondary">
+                        <i class="bi bi-arrow-clockwise"></i> Làm mới
+                    </a>
+                    {% endblock %}
+                </div>
+            </header>
+
+            <main class="admin-content">
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+    <script>
+        function handleAdminLogout(event) {
+            event.preventDefault();
+            localStorage.removeItem('admin_access_token');
+            toast.success('Đã đăng xuất thành công');
+            setTimeout(() => {
+                window.location.href = '/admin/logout';
+            }, 600);
+        }
+
+        (function () {
+            const currentPath = window.location.pathname;
+            const isLoginPage = currentPath.includes('/admin/login');
+            const hasToken = localStorage.getItem('admin_access_token');
+
+            if (!isLoginPage && !hasToken) {
+                window.location.href = '/admin/login';
+            }
+
+            const shell = document.getElementById('adminShell');
+            const toggle = document.getElementById('adminSidebarToggle');
+            const overlay = document.getElementById('adminSidebarOverlay');
+
+            function closeSidebar() {
+                shell.classList.remove('sidebar-open');
+            }
+
+            if (toggle) {
+                toggle.addEventListener('click', () => {
+                    shell.classList.toggle('sidebar-open');
+                });
+            }
+
+            if (overlay) {
+                overlay.addEventListener('click', closeSidebar);
+            }
+
+            window.addEventListener('resize', () => {
+                if (window.innerWidth > 1024) {
+                    closeSidebar();
+                }
+            });
+        })();
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

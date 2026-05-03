@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Cài đặt - PromptVeo{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div>
+                    <h1 class="h3 fw-bold mb-1">Cài đặt tài khoản</h1>
+                    <p class="text-muted mb-0">Quản lý thông tin và bảo mật tài khoản của bạn</p>
+                </div>
+                <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-2"></i>Quay lại
+                </a>
+            </div>
+
+            {% if user %}
+            <!-- Profile Info Card -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="bi bi-person-circle me-2 text-primary"></i>Thông tin cá nhân
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="row g-4">
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small">Tên người dùng</label>
+                            <p class="fw-medium mb-0">{{ user.username }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small">Email</label>
+                            <p class="fw-medium mb-0">{{ user.email }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small">Ngày tham gia</label>
+                            <p class="fw-medium mb-0">{{ user.created_at[:10] if user.created_at else 'N/A' }}</p>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label text-muted small">ID tài khoản</label>
+                            <p class="fw-medium mb-0 font-monospace">{{ user.id }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Security Card -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 fw-semibold">
+                        <i class="bi bi-shield-lock me-2 text-primary"></i>Bảo mật
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center justify-content-between py-2">
+                        <div>
+                            <h6 class="mb-1 fw-medium">Đổi mật khẩu</h6>
+                            <p class="text-muted small mb-0">Cập nhật mật khẩu để bảo vệ tài khoản</p>
+                        </div>
+                        <button class="btn btn-outline-primary btn-sm" disabled>
+                            <i class="bi bi-key me-1"></i>Đổi mật khẩu
+                        </button>
+                    </div>
+                    <hr>
+                    <div class="d-flex align-items-center justify-content-between py-2">
+                        <div>
+                            <h6 class="mb-1 fw-medium">Xác thực hai yếu tố</h6>
+                            <p class="text-muted small mb-0">Thêm lớp bảo mật cho tài khoản</p>
+                        </div>
+                        <span class="badge bg-secondary">Sắp ra mắt</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Danger Zone -->
+            <div class="card border-danger border-opacity-25 mb-4">
+                <div class="card-header bg-danger bg-opacity-10 py-3">
+                    <h5 class="mb-0 fw-semibold text-danger">
+                        <i class="bi bi-exclamation-triangle me-2"></i>Vùng nguy hiểm
+                    </h5>
+                </div>
+                <div class="card-body p-4">
+                    <div class="d-flex align-items-center justify-content-between">
+                        <div>
+                            <h6 class="mb-1 fw-medium">Xóa tài khoản</h6>
+                            <p class="text-muted small mb-0">Xóa vĩnh viễn tài khoản và tất cả dữ liệu</p>
+                        </div>
+                        <button class="btn btn-outline-danger btn-sm" disabled>
+                            <i class="bi bi-trash me-1"></i>Xóa tài khoản
+                        </button>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="alert alert-warning">
+                <i class="bi bi-exclamation-triangle me-2"></i>
+                Không thể tải thông tin người dùng.
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

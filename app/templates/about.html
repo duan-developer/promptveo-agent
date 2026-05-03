@@ -1,0 +1,147 @@
+{% extends 'base.html' %}
+{% block title %}Về PromptVeo - Công cụ tối ưu prompt cho video AI{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/about.css') }}">
+{% endblock %}
+
+{% block content %}
+<main class="about-page">
+    <section class="ab-hero">
+        <div class="ab-container ab-hero-grid">
+            <div class="ab-hero-copy">
+               
+                <h1>Chúng tôi xây PromptVeo để người làm nội dung tập trung vào ý tưởng, không mắc kẹt ở cú pháp.</h1>
+                <p>
+                    PromptVeo là công cụ giúp bạn viết prompt tốt hơn cho video AI: rõ ý, đúng ngữ cảnh và tiết kiệm thời gian
+                    thử-sai. Mục tiêu của chúng tôi là đưa AI sáng tạo đến gần hơn với mọi người một cách thực tế.
+                </p>
+            </div>
+            <div class="ab-hero-visual" aria-hidden="true">
+                <div class="ab-orbit orbit-1"></div>
+                <div class="ab-orbit orbit-2"></div>
+                <div class="ab-core-card">
+                    <p>PromptVeo</p>
+                    <strong>Creative AI Workflow</strong>
+                    <small>Từ ý tưởng đến video hoàn chỉnh</small>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="ab-mission">
+        <div class="ab-container ab-mission-grid">
+            <div class="ab-mission-copy">
+                <span class="ab-label">Sứ mệnh & tầm nhìn</span>
+                <h2>Biến quy trình làm video AI thành trải nghiệm rõ ràng, dễ học và đáng tin cậy.</h2>
+                <p>
+                    Chúng tôi tin rằng khả năng sáng tạo không nên bị giới hạn bởi kỹ thuật viết prompt. PromptVeo được thiết kế để
+                    hỗ trợ cả người mới bắt đầu lẫn creator có kinh nghiệm, với giao diện gọn gàng và gợi ý thực dụng.
+                </p>
+                <p>
+                    Tầm nhìn của chúng tôi là xây một nền tảng nơi AI giúp bạn tăng chất lượng nội dung theo cách mạch lạc:
+                    viết tốt hơn, tối ưu nhanh hơn, tạo video chủ động hơn.
+                </p>
+            </div>
+            <div class="ab-mission-card">
+                <h3>Workflow thông minh, không rối</h3>
+                <ul>
+                    <li><i class="bi bi-check2-circle"></i>Tách rõ từng bước: viết - tối ưu - tạo video</li>
+                    <li><i class="bi bi-check2-circle"></i>Gợi ý theo ngữ cảnh thay vì “mẹo chung chung”</li>
+                    <li><i class="bi bi-check2-circle"></i>Ưu tiên kết quả thực tế cho creator Việt</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <section class="ab-values">
+        <div class="ab-container">
+            <header class="ab-head">
+                <span class="ab-label">Giá trị cốt lõi</span>
+                <h2>4 nguyên tắc chúng tôi theo đuổi mỗi ngày</h2>
+            </header>
+            <div class="ab-value-grid">
+                <article class="ab-value-card">
+                    <i class="bi bi-brush"></i>
+                    <h3>Sáng tạo có định hướng</h3>
+                    <p>Giữ tinh thần sáng tạo, nhưng luôn bám mục tiêu nội dung và đối tượng người xem.</p>
+                </article>
+                <article class="ab-value-card">
+                    <i class="bi bi-layout-text-window"></i>
+                    <h3>Đơn giản để dùng lâu dài</h3>
+                    <p>Thiết kế tối giản, dễ hiểu, tránh phức tạp hóa những việc vốn nên nhanh gọn.</p>
+                </article>
+                <article class="ab-value-card">
+                    <i class="bi bi-lightning-charge"></i>
+                    <h3>Tốc độ có kiểm soát</h3>
+                    <p>Tăng tốc quá trình làm việc nhưng vẫn giữ khả năng kiểm soát chất lượng đầu ra.</p>
+                </article>
+                <article class="ab-value-card">
+                    <i class="bi bi-shield-check"></i>
+                    <h3>Chất lượng đáng tin</h3>
+                    <p>Mỗi tính năng đều hướng tới prompt rõ ràng, nhất quán và dễ tái sử dụng cho dự án thật.</p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <section class="ab-flow">
+        <div class="ab-container">
+            <header class="ab-head">
+                <span class="ab-label">PromptVeo giúp bạn như thế nào</span>
+                <h2>Lộ trình làm việc từ ý tưởng đến video</h2>
+            </header>
+            <div class="ab-steps">
+                <article class="ab-step">
+                    <span>01</span>
+                    <h3>Viết ý tưởng gốc</h3>
+                    <p>Bạn mô tả mục tiêu, tone và bối cảnh video theo cách tự nhiên của riêng mình.</p>
+                </article>
+                <article class="ab-step">
+                    <span>02</span>
+                    <h3>Tối ưu prompt</h3>
+                    <p>Hệ thống gợi ý bổ sung các chi tiết cần thiết để prompt rõ hơn và nhất quán hơn.</p>
+                </article>
+                <article class="ab-step">
+                    <span>03</span>
+                    <h3>Tạo video AI</h3>
+                    <p>Chuyển sang tạo video ngay với prompt đã được tinh chỉnh, giảm đáng kể vòng lặp thử-sai.</p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <section class="ab-why">
+        <div class="ab-container ab-why-wrap">
+            <span class="ab-label">Vì sao sản phẩm này tồn tại</span>
+            <h2>PromptVeo được tạo ra từ nhu cầu rất thật của người làm nội dung.</h2>
+            <p>
+                Trước đây, để có một prompt tốt chúng tôi phải sửa đi sửa lại nhiều lần và mất rất nhiều thời gian.
+                PromptVeo ra đời để giải quyết chính nỗi đau đó: giúp quá trình sáng tạo mượt hơn, bớt mệt hơn và cho kết quả ổn định hơn.
+            </p>
+            <p>
+                Chúng tôi không cố làm một nền tảng hào nhoáng. Chúng tôi muốn làm một công cụ bạn có thể mở lên mỗi ngày và tin tưởng sử dụng.
+            </p>
+        </div>
+    </section>
+
+    <section class="ab-cta">
+        <div class="ab-container">
+            <div class="ab-cta-card">
+                <h2>Sẵn sàng bắt đầu với PromptVeo?</h2>
+                <p>Trải nghiệm cách làm video AI gọn gàng hơn với trình soạn thảo và quy trình tối ưu prompt của chúng tôi.</p>
+                <div class="ab-cta-actions">
+                    <a href="{{ url_for('main.editor') }}" class="ab-btn ab-btn-primary">
+                        <i class="bi bi-pencil-square"></i>
+                        Mở trình soạn thảo
+                    </a>
+                    <a href="{{ url_for('main.video_generator') }}" class="ab-btn ab-btn-ghost">
+                        <i class="bi bi-play-circle"></i>
+                        Tạo Video AI
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+{% endblock %}

@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đăng Nhập Quản Trị - PromptVeo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="shortcut icon" href="{{ url_for('static', filename='image/logo-remark.png') }}" type="image/png">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        :root {
+            --primary-color: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary-color: #8b5cf6;
+            --accent-color: #ec4899;
+            --success-color: #16a34a;
+            --danger-color: #dc2626;
+            --panel-bg: rgba(255, 255, 255, 0.96);
+            --text-dark: #1e293b;
+            --text-light: #64748b;
+            --border-color: #e2e8f0;
+            --shadow-lg: 0 14px 36px rgba(15, 23, 42, 0.12);
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            font-family: 'Inter', sans-serif;
+            color: var(--text-dark);
+            background:
+                radial-gradient(circle at top left, rgba(99, 102, 241, 0.22), transparent 28%),
+                radial-gradient(circle at bottom right, rgba(236, 72, 153, 0.16), transparent 24%),
+                linear-gradient(135deg, #eef2ff 0%, #f8fafc 42%, #ffffff 100%);
+            display: grid;
+            place-items: center;
+            padding: 24px;
+        }
+
+        body::before,
+        body::after {
+            content: "";
+            position: fixed;
+            inset: auto;
+            border-radius: 999px;
+            filter: blur(10px);
+            pointer-events: none;
+        }
+
+        body::before {
+            width: 320px;
+            height: 320px;
+            top: 72px;
+            right: 5%;
+            background: rgba(99, 102, 241, 0.12);
+        }
+
+        body::after {
+            width: 240px;
+            height: 240px;
+            bottom: 48px;
+            left: 8%;
+            background: rgba(139, 92, 246, 0.1);
+        }
+
+        .login-shell {
+            width: min(460px, 100%);
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.82);
+            border: 1px solid rgba(255, 255, 255, 0.78);
+            box-shadow: var(--shadow-lg);
+            backdrop-filter: blur(18px);
+        }
+
+        .login-panel {
+            padding: 40px 34px;
+            background: var(--panel-bg);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .login-panel-header {
+            margin-bottom: 26px;
+        }
+
+      
+
+        .login-title {
+            margin: 16px 0 10px;
+            font-size: 2rem;
+            line-height: 1.08;
+            letter-spacing: -0.05em;
+        }
+
+        .login-subtitle {
+            margin: 0;
+            color: var(--text-light);
+            font-size: 0.96rem;
+            line-height: 1.7;
+        }
+
+        .alert {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 14px 16px;
+            border-radius: 12px;
+            margin-bottom: 18px;
+            font-size: 0.92rem;
+        }
+
+        .alert-error {
+            background: rgba(220, 38, 38, 0.08);
+            color: #b42318;
+            border: 1px solid rgba(220, 38, 38, 0.14);
+        }
+
+        .alert-success {
+            background: rgba(22, 163, 74, 0.08);
+            color: #15803d;
+            border: 1px solid rgba(22, 163, 74, 0.14);
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-dark);
+            font-size: 0.86rem;
+            font-weight: 600;
+        }
+
+        .input-shell {
+            position: relative;
+        }
+
+        .input-shell i {
+            position: absolute;
+            top: 50%;
+            left: 15px;
+            transform: translateY(-50%);
+            color: #94a3b8;
+            font-size: 0.98rem;
+        }
+
+        .form-control {
+            width: 100%;
+            min-height: 56px;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            background: rgba(248, 250, 252, 0.92);
+            padding: 0.95rem 1rem 0.95rem 2.9rem;
+            font: inherit;
+            color: var(--text-dark);
+            transition: border-color 0.25s ease, box-shadow 0.25s ease, background-color 0.25s ease, transform 0.25s ease;
+        }
+
+        .form-control::placeholder {
+            color: #94a3b8;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: rgba(99, 102, 241, 0.46);
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.12);
+            transform: translateY(-1px);
+        }
+
+       
+       
+
+      
+
+        .btn-login {
+            width: 100%;
+            min-height: 56px;
+            border: 0;
+            border-radius: 12px;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            color: white;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: transform 0.22s ease, box-shadow 0.22s ease, opacity 0.22s ease;
+            box-shadow: 0 10px 22px rgba(99, 102, 241, 0.2);
+        }
+
+        .btn-login:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 26px rgba(99, 102, 241, 0.24);
+        }
+
+        .btn-login:disabled {
+            opacity: 0.7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .login-footer {
+            margin-top: 20px;
+            text-align: center;
+            color: var(--text-light);
+            font-size: 0.88rem;
+        }
+
+        .login-footer a {
+            color: var(--primary-color);
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .login-footer a:hover {
+            color: var(--primary-dark);
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255, 255, 255, 0.28);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.7s linear infinite;
+            margin-right: 8px;
+            vertical-align: -3px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 980px) {
+            .login-panel {
+                padding: 34px 28px;
+            }
+        }
+
+        @media (max-width: 720px) {
+            body {
+                padding: 14px;
+            }
+
+            .login-title {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-shell">
+        <section class="login-panel">
+            <div class="login-panel-header">
+               
+                <h2 class="login-title">Trang đăng nhập quản trị</h2>
+                <p class="login-subtitle">Nhập tài khoản admin để truy cập bảng điều khiển PromptVeo.</p>
+            </div>
+
+            <div id="alertContainer"></div>
+
+            <form id="adminLoginForm">
+                <div class="form-group">
+                    <label for="username" class="form-label">Tên đăng nhập hoặc email</label>
+                    <div class="input-shell">
+                        <i class="bi bi-person"></i>
+                        <input type="text" class="form-control" id="username" name="username" placeholder="Nhập username hoặc email" required autocomplete="username">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="password" class="form-label">Mật khẩu</label>
+                    <div class="input-shell">
+                        <i class="bi bi-lock"></i>
+                        <input type="password" class="form-control" id="password" name="password" placeholder="Nhập mật khẩu" required autocomplete="current-password">
+                    </div>
+                </div>
+
+                
+
+                <button type="submit" class="btn-login" id="submitBtn">
+                    <i class="bi bi-box-arrow-in-right"></i> Đăng nhập
+                </button>
+            </form>
+
+            <div class="login-footer">
+                <a href="/"><i class="bi bi-arrow-left"></i> Quay lại trang chủ</a>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const form = document.getElementById('adminLoginForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const alertContainer = document.getElementById('alertContainer');
+
+        function showAlert(message, type = 'error') {
+            const icon = type === 'error' ? 'exclamation-triangle-fill' : 'check-circle-fill';
+            alertContainer.innerHTML = `
+                <div class="alert alert-${type}">
+                    <i class="bi bi-${icon}"></i>
+                    <span>${message}</span>
+                </div>
+            `;
+        }
+
+        function setLoading(isLoading) {
+            if (isLoading) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span class="spinner"></span> Đang xử lý...';
+                return;
+            }
+
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="bi bi-box-arrow-in-right"></i> Đăng nhập';
+        }
+
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+
+            const username = document.getElementById('username').value.trim();
+            const password = document.getElementById('password').value;
+
+            if (!username || !password) {
+                showAlert('Vui lòng nhập đầy đủ thông tin đăng nhập.', 'error');
+                return;
+            }
+
+            setLoading(true);
+            alertContainer.innerHTML = '';
+
+            try {
+                const response = await fetch('/admin/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.message || data.error || 'Đăng nhập thất bại');
+                }
+
+                localStorage.setItem('admin_access_token', data.access_token);
+                showAlert('Đăng nhập thành công. Đang chuyển hướng...', 'success');
+                setTimeout(() => {
+                    window.location.href = '/admin/dashboard';
+                }, 500);
+            } catch (error) {
+                console.error('Login error:', error);
+                showAlert(error.message || 'Đã xảy ra lỗi trong quá trình đăng nhập.', 'error');
+                setLoading(false);
+            }
+        });
+
+        document.getElementById('username').focus();
+    </script>
+</body>
+</html>
